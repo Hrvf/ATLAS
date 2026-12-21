@@ -25,6 +25,19 @@ const ALL: { id: WidgetId; label: string }[] = [
   { id: "calendar", label: "Agenda" },
 ];
 
+const FKEYS: [string, string, string][] = [
+  ["NEWS", "Actualités", "news"],
+  ["MKT", "Marchés", "markets"],
+  ["EQS", "Screener", "screener"],
+  ["DCF", "Valorisation", "valuation"],
+  ["ECO", "Calendrier", "news?tab=calendar"],
+  ["MACRO", "Économie", "macro"],
+  ["PORT", "Portefeuille", "portfolio"],
+  ["BT", "Backtest", "backtest"],
+  ["AI", "Dossier IA", "ai"],
+  ["CALC", "Calculs", "calc"],
+];
+
 export function Dashboard() {
   const m = useMarket();
   const now = useNow(30000);
@@ -142,6 +155,14 @@ export function Dashboard() {
           <button className={`btn sm ${edit ? "primary" : ""}`} onClick={() => setEdit(!edit)}>{edit ? "Terminer" : "Personnaliser"}</button>
         </div>
       </div>
+      <nav className="fkeys" aria-label="Fonctions">
+        {FKEYS.map(([code, label, to]) => (
+          <a key={code} className="fkey" href={href(to)}>
+            <b>{code}</b>
+            {label}
+          </a>
+        ))}
+      </nav>
       {m.data && <DataNotice m={m.data} />}
       {alerts.length > 0 && (
         <div className="banner warn small">

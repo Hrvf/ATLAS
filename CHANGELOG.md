@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.0 — 2026-12-21
+
+Retour à l'esprit **terminal de marché professionnel**, sur une coque iOS.
+
+- Ligne de commande permanente en haut (code de la fonction courante, curseur, touche GO) qui ouvre la recherche universelle.
+- Bandeau défilant des cours publiés (indices, taux, matières premières, devises, crypto) avec étiquette de statut (CLÔTURE, DIFFÉRÉ, DÉMO) ; message explicite si les cours sont verrouillés ou absents.
+- Ligne d'état : code et nom de l'écran, heure de Paris et de New York.
+- Codes de fonction partout : barre du bas HOME · NEWS · MKT · PORT · MENU, rangée de touches de fonction sur le cockpit, menu « Fonctions » (EQS, DCF, MACRO, BT, AI…).
+- Moniteurs de cotations denses à colonnes (instrument, 30 j, dernier, variation) en police à chasse fixe, variations en texte coloré ; statut abrégé (CLÔT jj/mm, DIFF, RT, DÉMO) avec légende.
+- Panneaux à en-têtes ambrés en majuscules, bordures fines, boutons et contrôles plus compacts ; fil d'actualités façon dépêches (heure, source, titre).
+
 ## 0.2.0 — 2026-12-21
 
 Nouvelle interface **mobile uniquement**, style iOS haut de gamme.

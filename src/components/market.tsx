@@ -3,9 +3,10 @@ import { fmtPct, fmtPrice } from "../core/format";
 import { assetHref, href } from "../core/router";
 import type { MarketRow, MarketState } from "../data/useMarket";
 import { Sparkline } from "./Sparkline";
-import { DataBadge } from "./ui";
 
-/** Apple Stocks-style row: name / symbol + data status, sparkline, price and change pill. */
+const SHORT_STATUS: Record<MarketRow["status"], string> = { realtime: "RT", delayed: "DIFF", eod: "CLÔT", historical: "HIST", stale: "ANCIEN", unavailable: "N/D", demo: "DÉMO" };
+
+/** Monitor row: name / symbol + data status, sparkline, price and change pill. */
 export function QuoteRow({ r, value }: { r: MarketRow; value?: number | null }) {
   const v = value === undefined ? r.changePct : value;
   const cls = v == null ? "" : v >= 0 ? "up" : "down";
@@ -15,7 +16,10 @@ export function QuoteRow({ r, value }: { r: MarketRow; value?: number | null }) 
         <div className="sym ellipsis">{r.inst.n}</div>
         <div className="nm">
           <span>{r.inst.s}</span>
-          <DataBadge status={r.status} date={r.date} provider={r.provider} />
+          <span className={`badge ${r.status}`} title={`${r.provider}${r.date ? ` · donnée du ${r.date}` : ""}`}>
+            {SHORT_STATUS[r.status]}
+            {r.date && r.status !== "unavailable" && r.status !== "demo" ? ` ${r.date.slice(8, 10)}/${r.date.slice(5, 7)}` : ""}
+          </span>
         </div>
       </div>
       <Sparkline data={r.spark} height={30} />
@@ -28,9 +32,15 @@ export function QuoteRow({ r, value }: { r: MarketRow; value?: number | null }) 
 }
 
 /** Grouped list of quote rows (inside a flush Panel or on its own). */
-export function QuoteList({ rows, value }: { rows: MarketRow[]; value?: (r: MarketRow) => number | null | undefined }) {
+export function QuoteList({ rows, value, label = "Var. %" }: { rows: MarketRow[]; value?: (r: MarketRow) => number | null | undefined; label?: string }) {
   return (
     <div className="qlist">
+      <div className="qhead" aria-hidden="true">
+        <span>Instrument</span>
+        <span>30 j</span>
+        <span>Dernier</span>
+        <span>{label}</span>
+      </div>
       {rows.map((r) => (
         <QuoteRow key={r.inst.s} r={r} value={value ? (value(r) ?? null) : undefined} />
       ))}
