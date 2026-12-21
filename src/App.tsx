@@ -73,9 +73,11 @@ const NAV: { group: string; items: NavItem[] }[] = [
   },
 ];
 
-const TAB_ROOTS = ["", "markets", "portfolio", "more"];
+const TAB_ROOTS = ["", "news", "markets", "portfolio", "more"];
+const TAB_PATHS = ["", "news", "markets", "portfolio", "asset"];
 const TITLES: Record<string, string> = Object.fromEntries(NAV.flatMap((g) => g.items.map((i) => [i.to, i.label])));
 TITLES.more = "Plus";
+TITLES.news = "Actualités";
 TITLES.asset = "Actif";
 
 /** iOS Settings-style grouped list of every section not in the tab bar. */
@@ -86,7 +88,7 @@ function More() {
         <h1>Plus</h1>
       </div>
       {NAV.map((g) => {
-        const items = g.items.filter((i) => !["", "markets", "portfolio"].includes(i.to));
+        const items = g.items.filter((i) => !TAB_PATHS.includes(i.to));
         if (!items.length) return null;
         return (
           <section key={g.group} className="ios-section">
@@ -215,9 +217,11 @@ export function App() {
   const back = () => (history.length > 1 ? history.back() : navigate("more"));
   const tabs: { to: string; label: string; icon: string }[] = [
     { to: "", label: "Cockpit", icon: "cockpit" },
+    { to: "news", label: "Actualités", icon: "news" },
     { to: "markets", label: "Marchés", icon: "markets" },
+    { to: "portfolio", label: "Portefeuille", icon: "portfolio" },
   ];
-  const moreActive = p === "more" || !["", "markets", "portfolio", "asset"].includes(p);
+  const moreActive = p === "more" || !TAB_PATHS.includes(p);
 
   return (
     <div className="app">
@@ -257,14 +261,6 @@ export function App() {
               {t.label}
             </a>
           ))}
-          <button className="tab" onClick={() => setPalette(true)} aria-label="Recherche universelle">
-            <Icon name="search" size={25} stroke={1.8} />
-            Recherche
-          </button>
-          <a href={href("portfolio")} className={`tab ${active("portfolio") ? "active" : ""}`}>
-            <Icon name="portfolio" size={25} stroke={1.8} />
-            Portefeuille
-          </a>
           <a href={href("more")} className={`tab ${moreActive ? "active" : ""}`}>
             <Icon name="more" size={25} stroke={2.6} />
             Plus

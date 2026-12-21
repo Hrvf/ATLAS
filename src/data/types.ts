@@ -105,6 +105,8 @@ export interface NewsItem {
   topic: string;
   tickers?: string[];
   country?: string;
+  /** Language of the headline ("fr" or "en"); absent in older data = English. */
+  lang?: string;
 }
 
 export interface CalendarEvent {

@@ -21,8 +21,9 @@ Version interactive dans l'application : page **Sources & données** (`src/data/
 | **Frankfurter (taux BCE)** | Navigateur | ~30 devises, historique depuis 1999 | Gratuit, sans quota documenté | Cache 6 h | Non | Oui | Données BCE, mention | — | Service bénévole |
 | **CoinGecko public** | Navigateur | BTC, ETH (cours, 24 h, historique) | Gratuit sans clé, ~5-30 req/min | Cache 1 min | Non | Oui | Affichage personnel avec attribution | — | Erreurs 429 en cas de charge (cache + dernière valeur) |
 | **Twelve Data** | Navigateur | Historique quotidien d'actions/ETF/FX absents du bundle | Basic gratuit : 800 req/jour, 8/min | À la demande | **Clé personnelle** saisie sur l'appareil | Oui | Usage personnel | Couverture européenne partielle en gratuit | Clé visible sur l'appareil déverrouillé ; aucune carte bancaire requise |
-| **RSS officiels** (Fed, BCE, BRI, SEC, FMI) | Actions | Communiqués, discours | Gratuit | 3×/jour | Non | Non | **Titres, dates, liens** seulement | — | Formats variables |
-| **GDELT DOC 2.0** | Actions + navigateur | Index mondial d'articles | Gratuit | 3×/jour + recherche à la demande | Non | Oui | Métadonnées seulement | — | Qualité des sources variable |
+| **RSS presse française** (Les Echos, Le Monde, Le Figaro, franceinfo) | Actions | Titres économie & marchés en français | Gratuit | 3×/jour | Non | Non | **Titres, dates, liens** seulement (flux publiés par les éditeurs pour la syndication) | — | Articles parfois réservés aux abonnés chez l'éditeur |
+| **RSS officiels** (Fed, BCE, BRI, SEC, FMI) | Actions | Communiqués, discours (en anglais ; lien « Traduire » via Google Traduction) | Gratuit | 3×/jour | Non | Non | **Titres, dates, liens** seulement | — | Formats variables |
+| **GDELT DOC 2.0** | Actions + navigateur | Index mondial d'articles, filtré sur les sources francophones (`sourcelang:french`) | Gratuit | 3×/jour + recherche à la demande | Non | Oui | Métadonnées seulement | — | Qualité des sources variable |
 
 ## Fournisseurs étudiés et non retenus
 
