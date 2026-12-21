@@ -74,17 +74,18 @@ jobs:
           for p in root.rglob("*"):
               if p.is_file() and p.relative_to(root).parts[0] == "r" and p.suffix != ".bin":
                   bad.append(str(p))
-          key = os.environ.get("K", "")
-          if key:
-              for p in root.rglob("*"):
-                  if p.is_file() and key.encode() in p.read_bytes():
-                      bad.append("secret leaked in " + str(p))
+          for key in (os.environ.get("K", ""), os.environ.get("F", "")):
+              if len(key) >= 6:
+                  for p in root.rglob("*"):
+                      if p.is_file() and key.encode() in p.read_bytes():
+                          bad.append("secret leaked in " + str(p))
           if bad:
               print("\n".join(bad)); sys.exit(1)
           print("guard ok")
           PY
         env:
           K: ${{ secrets.ATLAS_DATA_KEY }}
+          F: ${{ secrets.FRED_API_KEY }}
       - name: Publish data branch (single orphan commit, no history growth)
         run: |
           cd .data-branch

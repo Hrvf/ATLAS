@@ -11,6 +11,7 @@ from __future__ import annotations
 import csv
 import io
 import json
+import os
 
 from common import Output, clean_number, http_get, now_iso
 
@@ -80,6 +81,17 @@ def yoy(points: list[dict], per_year: int) -> list[dict]:
 
 
 def fred(series_id: str, start: str = "1990-01-01") -> list[dict]:
+    """Official FRED API when a (free) key is configured; otherwise the public graph CSV
+    (which FRED may refuse from cloud IP ranges such as GitHub runners)."""
+    key = os.environ.get("FRED_API_KEY", "").strip()
+    if key:
+        j = http_get(
+            f"https://api.stlouisfed.org/fred/series/observations?series_id={series_id}&observation_start={start}&file_type=json&api_key={key}"
+        ).json()
+        pts = [{"t": o["date"], "v": v} for o in j.get("observations", []) if (v := clean_number(o.get("value"))) is not None]
+        if not pts:
+            raise ValueError("empty")
+        return pts
     text = http_get(f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={series_id}&cosd={start}").text
     rows = list(csv.reader(io.StringIO(text)))
     pts = []

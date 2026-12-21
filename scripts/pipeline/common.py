@@ -116,7 +116,7 @@ class Output:
             "status": "ok" if ok else ("stale" if prev.get("retrievedAt") else "error"),
         }
         if message:
-            entry["message"] = message[:300]
+            entry["message"] = redact(message)[:600]
         if count is not None:
             entry["count"] = count
         self.manifest["datasets"][name] = entry
@@ -126,12 +126,29 @@ class Output:
         self.manifest_path.write_text(json.dumps(self.manifest, indent=1, ensure_ascii=False), encoding="utf-8")
 
 
+def redact(text: str) -> str:
+    """Never let a key end up in a published error message."""
+    import re
+
+    text = re.sub(r"(api_key|apikey|token|key)=([^&\s'\"]+)", r"\1=***", text, flags=re.I)
+    for env in ("FRED_API_KEY", "ATLAS_DATA_KEY"):
+        v = os.environ.get(env, "")
+        if len(v) >= 6:
+            text = text.replace(v, "***")
+    return text
+
+
 def http_get(url: str, *, timeout: int = 30, headers: dict | None = None, retries: int = 3):
     import time
 
     import requests
 
-    h = {"User-Agent": USER_AGENT or "ATLAS-Terminal-data-pipeline (GitHub Actions; personal research)"}
+    from urllib.parse import urlparse
+
+    host = urlparse(url).hostname or ""
+    # The contact address required by the SEC is sent to sec.gov only, never to other providers.
+    sec_host = host == "sec.gov" or host.endswith(".sec.gov")
+    h = {"User-Agent": USER_AGENT if (sec_host and USER_AGENT) else "ATLAS-Terminal-data-pipeline/0.1 (personal research; GitHub Actions)"}
     h.update(headers or {})
     last: Exception | None = None
     for attempt in range(retries):
@@ -145,7 +162,7 @@ def http_get(url: str, *, timeout: int = 30, headers: dict | None = None, retrie
         except Exception as e:  # noqa: BLE001
             last = e
             time.sleep(2 * (attempt + 1))
-    raise RuntimeError(f"GET failed {url}: {last}")
+    raise RuntimeError(redact(f"GET failed {url}: {last}"))
 
 
 def validate_bars(bars: list[dict], asset_class: str) -> tuple[list[dict], list[str]]:

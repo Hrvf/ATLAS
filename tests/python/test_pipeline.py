@@ -132,3 +132,49 @@ def test_encryption_roundtrip_with_webcrypto(tmp_path, monkeypatch):
     assert json.loads(res.stdout) == {"check": True, "data": {"hello": "monde", "n": [1, 2, 3]}}
     bad = subprocess.run(["node", str(script), str(tmp_path), "wrong"], capture_output=True, text=True, timeout=60)
     assert json.loads(bad.stdout)["check"] is False
+
+
+def test_sec_merges_tags_when_company_switches_xbrl_tag():
+    def fact(y, v):
+        return {"start": f"{y-1}-10-01", "end": f"{y}-09-28", "val": v, "form": "10-K", "filed": f"{y}-11-01"}
+    cf = {"facts": {"us-gaap": {
+        "SalesRevenueNet": {"units": {"USD": [fact(2016, 215), fact(2017, 229)]}},
+        "Revenues": {"units": {"USD": [fact(2017, 229)]}},
+        "RevenueFromContractWithCustomerExcludingAssessedTax": {"units": {"USD": [fact(2018, 265), fact(2019, 260)]}},
+        "NetIncomeLoss": {"units": {"USD": [fact(y, 50) for y in (2016, 2017, 2018, 2019)]}},
+    }}}
+    ys = {y["fy"]: y["revenue"] for y in sec.standardize(cf, "X")["years"]}
+    assert ys == {2016: 215, 2017: 229, 2018: 265, 2019: 260}
+
+
+def test_redact_hides_keys_in_published_messages(monkeypatch):
+    monkeypatch.setenv("FRED_API_KEY", "abcdef1234567890")
+    msg = common.redact("GET failed https://api.stlouisfed.org/x?series_id=A&api_key=abcdef1234567890&file_type=json: 403")
+    assert "abcdef1234567890" not in msg and "api_key=***" in msg
+
+
+def test_sec_contact_only_sent_to_sec(monkeypatch):
+    sent = {}
+
+    class R:
+        status_code = 200
+
+        def raise_for_status(self):
+            pass
+
+    def fake_get(url, timeout, headers):
+        sent[url] = headers["User-Agent"]
+        return R()
+
+    import requests
+    monkeypatch.setattr(requests, "get", fake_get)
+    monkeypatch.setattr(common, "USER_AGENT", "ATLAS me@example.com")
+    common.http_get("https://data.sec.gov/api/x")
+    common.http_get("https://api.worldbank.org/v2/x")
+    assert "me@example.com" in sent["https://data.sec.gov/api/x"]
+    assert "@" not in sent["https://api.worldbank.org/v2/x"]
+
+
+def test_rss_with_bom_bytes():
+    xml = b"\xef\xbb\xbf<?xml version='1.0' encoding='utf-8'?><rss><channel><item><title>T</title><link>https://x.org/a</link></item></channel></rss>"
+    assert news.parse_rss(xml.lstrip(b"\xef\xbb\xbf \t\r\n"), "S", "t", "US")[0]["title"] == "T"

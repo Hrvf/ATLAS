@@ -53,41 +53,41 @@ def _days(a: str, b: str) -> int:
     return (dt.date.fromisoformat(b) - dt.date.fromisoformat(a)).days
 
 
-def annual_flow(facts: dict, tags: list[str], unit: str) -> dict[str, float]:
-    """end-date -> value for ~1-year durations reported in 10-K filings (latest filing wins)."""
+def _best_by_end(node: list[dict], duration: bool) -> dict[str, float]:
+    best: dict[str, tuple[str, float]] = {}
+    for f in node:
+        if f.get("form") not in ("10-K", "10-K/A", "10-KT"):
+            continue
+        if duration:
+            if "start" not in f or not 350 <= _days(f["start"], f["end"]) <= 380:
+                continue
+        elif "start" in f:
+            continue
+        prev = best.get(f["end"])
+        if prev is None or f.get("filed", "") > prev[0]:
+            best[f["end"]] = (f.get("filed", ""), float(f["val"]))
+    return {k: v for k, (_, v) in best.items()}
+
+
+def _merge(facts: dict, tags: list[str], unit: str, duration: bool) -> dict[str, float]:
+    """Companies switch XBRL tags over time (e.g. SalesRevenueNet -> RevenueFromContract...).
+    Merge all candidate tags per period end; earlier tags in the list take priority for the same period."""
+    out: dict[str, float] = {}
     for tag in tags:
         node = facts.get(tag, {}).get("units", {}).get(unit)
-        if not node:
-            continue
-        best: dict[str, tuple[str, float]] = {}
-        for f in node:
-            if f.get("form") not in ("10-K", "10-K/A", "10-KT") or "start" not in f:
-                continue
-            if not 350 <= _days(f["start"], f["end"]) <= 380:
-                continue
-            prev = best.get(f["end"])
-            if prev is None or f.get("filed", "") > prev[0]:
-                best[f["end"]] = (f.get("filed", ""), float(f["val"]))
-        if best:
-            return {k: v for k, (_, v) in best.items()}
-    return {}
+        if node:
+            for end, v in _best_by_end(node, duration).items():
+                out.setdefault(end, v)
+    return out
+
+
+def annual_flow(facts: dict, tags: list[str], unit: str) -> dict[str, float]:
+    """end-date -> value for ~1-year durations reported in 10-K filings (latest filing wins)."""
+    return _merge(facts, tags, unit, True)
 
 
 def instant(facts: dict, tags: list[str], unit: str = "USD") -> dict[str, float]:
-    for tag in tags:
-        node = facts.get(tag, {}).get("units", {}).get(unit)
-        if not node:
-            continue
-        best: dict[str, tuple[str, float]] = {}
-        for f in node:
-            if f.get("form") not in ("10-K", "10-K/A", "10-KT") or "start" in f:
-                continue
-            prev = best.get(f["end"])
-            if prev is None or f.get("filed", "") > prev[0]:
-                best[f["end"]] = (f.get("filed", ""), float(f["val"]))
-        if best:
-            return {k: v for k, (_, v) in best.items()}
-    return {}
+    return _merge(facts, tags, unit, False)
 
 
 def standardize(companyfacts: dict, symbol: str, max_years: int = 12) -> dict:
