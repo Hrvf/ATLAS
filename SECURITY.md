@@ -7,6 +7,7 @@
 | Transactions, portefeuilles, alertes | Publication accidentelle sur GitHub | Stockés **uniquement** dans IndexedDB ; aucun code n'envoie ces données ; `.gitignore` ; le dépôt ne contient aucune donnée personnelle |
 | Sauvegardes | Lecture par un tiers (iCloud partagé, AirDrop) | Export chiffré : PBKDF2-SHA256 310 000 itérations + AES-256-GCM |
 | Phrase `ATLAS_DATA_KEY` | Fuite dans le dépôt ou les logs | Secret GitHub ; jamais écrite dans les fichiers ; le workflow vérifie que la valeur n'apparaît dans aucun fichier publié ; côté appareil seule une clé dérivée non exportable est conservée |
+| Clé `FRED_API_KEY` et contact SEC | Fuite dans les messages d'erreur publiés ou envoi à des tiers | Clés masquées (`***`) dans tous les messages du manifeste ; le garde-fou du workflow refuse la publication si une clé apparaît ; l'adresse de contact n'est envoyée qu'aux hôtes sec.gov |
 | Données Yahoo (licence restrictive) | Redistribution | Publiées chiffrées ou pas du tout |
 | Clé Twelve Data de l'utilisateur | Exposition | Stockée sur l'appareil, envoyée uniquement à api.twelvedata.com, exclue des sauvegardes ; aucune clé dans le dépôt |
 | Application | Injection de script (XSS) via flux RSS, noms, CSV | React échappe tout le texte ; aucun `dangerouslySetInnerHTML` ; CSP stricte `script-src 'self'` ; liens externes `rel="noopener noreferrer"` ; parsing XML via `defusedxml` côté pipeline |

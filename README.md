@@ -37,7 +37,7 @@ Tout se fait dans Safari sur github.com.
    - Sans ce secret, les cours Yahoo (licence restrictive) **ne sont pas publiés du tout** ; le reste fonctionne.
 4. **Variable SEC** (pour les états financiers US) : *Secrets and variables → Actions → onglet Variables → New repository variable*
    - Nom : `SEC_USER_AGENT` — Valeur : `ATLAS-Terminal votre-adresse@exemple.com` (la SEC exige un contact ; cette valeur n'est envoyée qu'à sec.gov et n'est publiée nulle part).
-5. **Optionnel** : secret `FRED_API_KEY` (clé gratuite sur fred.stlouisfed.org) pour le calendrier des publications macro US.
+5. **Recommandé** : secret `FRED_API_KEY` (clé gratuite, sans carte bancaire : compte sur fredaccount.stlouisfed.org → *API Keys*). Sans elle, FRED refuse les requêtes venant des serveurs GitHub (constaté au premier lancement) : pas de séries macro US, de courbe des taux US ni de calendrier macro.
 6. **Premières données** : *Actions → Data refresh → Run workflow*. Le workflow publie les données dans la branche `data` puis déploie le site. Ensuite il tourne automatiquement (après la clôture US, le matin et à midi).
 7. **Installer l'app** : ouvrez `https://<votre-pseudo>.github.io/<nom-du-dépôt>/` dans Safari → Partager → *Sur l'écran d'accueil*.
 8. **Déverrouiller les cours** : dans ATLAS → Réglages → saisissez la phrase `ATLAS_DATA_KEY`. À faire une fois par appareil (iPhone et iPad).

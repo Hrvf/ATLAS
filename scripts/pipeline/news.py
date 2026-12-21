@@ -10,6 +10,7 @@ import datetime as dt
 import email.utils
 import json
 import os
+import time
 import urllib.parse
 
 from defusedxml import ElementTree as ET
@@ -21,7 +22,7 @@ RSS = [
     ("https://www.ecb.europa.eu/rss/press.html", "BCE", "banques centrales", "EA"),
     ("https://www.bis.org/doclist/all_pressrels.rss", "BRI (BIS)", "banques centrales", "INT"),
     ("https://www.sec.gov/news/pressreleases.rss", "SEC", "régulation", "US"),
-    ("https://www.imf.org/en/News/rss?language=eng", "FMI", "macroéconomie", "INT"),
+    ("https://www.imf.org/en/News/RSS?language=eng", "FMI", "macroéconomie", "INT"),
 ]
 GDELT_TOPICS = [
     ("marchés", '("stock market" OR "stocks" OR "equities") (Wall Street OR Nasdaq OR "S&P 500")'),
@@ -75,10 +76,12 @@ def run(out: Output) -> None:
     errors: list[str] = []
     for url, source, topic, country in RSS:
         try:
-            items += parse_rss(http_get(url).text, source, topic, country)
+            items += parse_rss(http_get(url).content.lstrip(b"\xef\xbb\xbf \t\r\n"), source, topic, country)
         except Exception as e:  # noqa: BLE001
             errors.append(f"{source}: {e}")
-    for topic, q in GDELT_TOPICS:
+    for n, (topic, q) in enumerate(GDELT_TOPICS):
+        if n:
+            time.sleep(6)  # GDELT asks for at most one request every 5 seconds
         try:
             j = http_get(f"https://api.gdeltproject.org/api/v2/doc/doc?query={urllib.parse.quote(q)}%20sourcelang:english&mode=artlist&format=json&maxrecords=25&sort=datedesc&timespan=3d").json()
             for a in j.get("articles", []):
