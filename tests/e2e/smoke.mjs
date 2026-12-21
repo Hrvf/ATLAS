@@ -50,7 +50,7 @@ for (const [label, dev] of [["iPhone", devices["iPhone 15 Pro"] ?? devices["iPho
   await page.waitForSelector(".app", { timeout: 15000 });
   check(`${label}: app shell renders`, true);
   const demoBtn = page.getByRole("button", { name: /mode DÉMO/ });
-  check(`${label}: no-data notice offers DEMO mode`, (await demoBtn.count()) > 0);
+  check(`${label}: no-data notice offers DEMO mode`, await demoBtn.first().waitFor({ timeout: 10000 }).then(() => true, () => false));
   await demoBtn.first().click();
   await page.waitForSelector(".banner.demo", { timeout: 10000 });
   await page.waitForTimeout(400);
