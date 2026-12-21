@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.data-branch/
+public/data/
+*.local
+.env*
+__pycache__/
+.venv/
+test-results/
+screenshots/
