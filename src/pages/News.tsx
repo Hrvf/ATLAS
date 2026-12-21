@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { DataBadge, Empty, ErrorBox, Loading, Panel, Seg } from "../components/ui";
-import { ago, fmtDate } from "../core/format";
+import { ago } from "../core/format";
 import { useAsync } from "../core/hooks";
 import { assetHref, navigate, useRoute } from "../core/router";
 import { gdeltNews } from "../data/providers/browser";
@@ -17,7 +17,7 @@ export default function News() {
       <div className="page-head">
         <div>
           <h1>{tab === "news" ? "Actualités" : "Calendrier"}</h1>
-          <div className="sub">Titres, dates, sources et liens uniquement — les articles sont lus sur le site de l'éditeur. Aucune actualité n'est générée.</div>
+          <div className="sub">Titres, sources et liens uniquement — l'article se lit chez l'éditeur. Aucune actualité n'est générée.</div>
         </div>
       </div>
       <Seg value={tab} onChange={(v) => navigate(v === "news" ? "news" : "news?tab=calendar")} options={[{ v: "news", l: "Actualités" }, { v: "calendar", l: "Calendrier" }]} />
@@ -26,15 +26,50 @@ export default function News() {
   );
 }
 
+/** "Aujourd'hui", "Hier" or a long French date, for day section headers. */
+function dayLabel(iso: string | null): string {
+  if (!iso) return "Date inconnue";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "Date inconnue";
+  const key = (x: Date) => x.toLocaleDateString("fr-FR");
+  const now = new Date();
+  const y = new Date(now);
+  y.setDate(now.getDate() - 1);
+  if (key(d) === key(now)) return "Aujourd'hui";
+  if (key(d) === key(y)) return "Hier";
+  return d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+}
+
+function groupByDay(items: NewsItem[]): [string, NewsItem[]][] {
+  const sorted = [...items].sort((a, b) => (b.published ?? "").localeCompare(a.published ?? ""));
+  const m = new Map<string, NewsItem[]>();
+  for (const n of sorted) {
+    const k = dayLabel(n.published);
+    m.set(k, [...(m.get(k) ?? []), n]);
+  }
+  return [...m.entries()];
+}
+
+const PAGE = 40;
+
+const isFrench = (n: NewsItem) => n.lang === "fr";
+
+/** Opens the original article through Google Translate (machine translation, done by Google, not by ATLAS). */
+const translateUrl = (url: string) => `https://translate.google.com/translate?sl=auto&tl=fr&u=${encodeURIComponent(url)}`;
+
 function NewsList({ initialQ }: { initialQ: string }) {
   const news = useAsync(getNews, []);
   const [q, setQ] = useState(initialQ);
   const [topic, setTopic] = useState("all");
   const [source, setSource] = useState("all");
+  const [lang, setLang] = useState<"fr" | "all">("fr");
+  const [shown, setShown] = useState(PAGE);
   const [live, setLive] = useState<{ q: string; items: NewsItem[] } | null>(null);
   const [liveErr, setLiveErr] = useState("");
   const [busy, setBusy] = useState(false);
-  const items = news.data?.value.items ?? [];
+  const allItems = news.data?.value.items ?? [];
+  const frCount = allItems.filter(isFrench).length;
+  const items = lang === "fr" ? allItems.filter(isFrench) : allItems;
   const topics = useMemo(() => [...new Set(items.map((i) => i.topic))].sort(), [items]);
   const sources = useMemo(() => [...new Set(items.map((i) => i.source))].sort(), [items]);
   const nq = q.trim().toLowerCase();
@@ -55,27 +90,75 @@ function NewsList({ initialQ }: { initialQ: string }) {
 
   return (
     <>
-      <Panel title="Filtres" right={news.data ? <DataBadge status={news.data.stale ? "stale" : "delayed"} date={news.data.value.generatedAt} provider="RSS institutionnels + GDELT" /> : undefined}>
-        <div className="form-grid">
-          <label className="lbl"><span>Recherche (titre ou ticker)</span><input className="field" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === "Enter" && searchLive()} placeholder="ex. inflation, NVDA, BCE" /></label>
-          <label className="lbl"><span>Thème</span><select className="field" value={topic} onChange={(e) => setTopic(e.target.value)}><option value="all">Tous</option>{topics.map((t) => <option key={t}>{t}</option>)}</select></label>
-          <label className="lbl"><span>Source</span><select className="field" value={source} onChange={(e) => setSource(e.target.value)}><option value="all">Toutes</option>{sources.map((t) => <option key={t}>{t}</option>)}</select></label>
+      <input
+        className="field search"
+        type="search"
+        enterKeyHint="search"
+        aria-label="Rechercher dans les actualités"
+        value={q}
+        onChange={(e) => {
+          setQ(e.target.value);
+          setShown(PAGE);
+        }}
+        onKeyDown={(e) => e.key === "Enter" && searchLive()}
+        placeholder="Rechercher : inflation, NVDA, BCE…"
+      />
+      {q.trim() && (
+        <button className="btn sm" style={{ alignSelf: "flex-start" }} disabled={busy} onClick={searchLive}>
+          {busy ? "Recherche…" : `Chercher « ${q.trim()} » dans la presse francophone (GDELT, 7 j)`}
+        </button>
+      )}
+      <Seg label="Langue" value={lang} onChange={(v) => { setLang(v); setTopic("all"); setSource("all"); setShown(PAGE); }} options={[{ v: "fr", l: `En français (${frCount})` }, { v: "all", l: `Toutes (${allItems.length})` }]} />
+      {topics.length > 1 && (
+        <div className="hscroll" role="group" aria-label="Thèmes">
+          {["all", ...topics].map((t) => (
+            <button key={t} className={`chip ${topic === t ? "on" : ""}`} onClick={() => { setTopic(t); setShown(PAGE); }}>
+              {t === "all" ? "Tout" : t.charAt(0).toUpperCase() + t.slice(1)}
+            </button>
+          ))}
         </div>
-        <button className="btn sm" style={{ marginTop: 8 }} disabled={!q.trim() || busy} onClick={searchLive}>{busy ? "Recherche…" : "Rechercher sur le web (GDELT, 7 jours)"}</button>
-      </Panel>
+      )}
+      {sources.length > 1 && (
+        <select className="field" aria-label="Source" value={source} onChange={(e) => { setSource(e.target.value); setShown(PAGE); }}>
+          <option value="all">Toutes les sources ({sources.length})</option>
+          {sources.map((t) => <option key={t} value={t}>{t}</option>)}
+        </select>
+      )}
+
       {liveErr && <ErrorBox error={liveErr} />}
       {live && (
-        <Panel title={`GDELT — « ${live.q} » (${live.items.length})`} right={<DataBadge status="delayed" provider="GDELT Project" />}>
+        <section className="ios-section">
+          <div className="ios-section-title row between" style={{ flexWrap: "nowrap" }}>
+            <span>Web · « {live.q} » · {live.items.length}</span>
+            <button className="btn ghost sm" onClick={() => setLive(null)}>Fermer</button>
+          </div>
           <NewsRows items={live.items} />
-          <div className="tiny faint">GDELT indexe des articles du monde entier ; la qualité des sources varie. Vérifiez toujours l'information à la source.</div>
-        </Panel>
+          <div className="ios-foot">Résultats GDELT (sources francophones du monde entier, qualité variable). Vérifiez toujours l'information à la source.</div>
+        </section>
       )}
-      {news.loading ? <Loading /> : news.error ? <ErrorBox error={news.error} /> : !items.length ? (
-        <Empty>Aucun flux publié pour l'instant (le workflow « Data » crée data/p/news.json). La recherche GDELT ci-dessus fonctionne directement depuis l'appareil.</Empty>
+
+      {news.loading ? <Loading /> : news.error ? <ErrorBox error={news.error} /> : lang === "fr" && allItems.length > 0 && !frCount ? (
+        <Empty>Aucun titre en français dans le flux publié actuellement : les sources francophones arrivent au prochain passage du workflow « Data refresh ». En attendant, choisissez « Toutes » (chaque titre anglais a un lien « Traduire »).</Empty>
+      ) : !items.length ? (
+        <Empty>Aucun flux publié pour l'instant (le workflow « Data » crée data/p/news.json). La recherche web ci-dessus fonctionne directement depuis l'appareil.</Empty>
+      ) : !filtered.length ? (
+        <Empty>Aucun titre ne correspond. Essayez la recherche web.</Empty>
       ) : (
-        <Panel title={`Flux (${filtered.length})`}>
-          <NewsRows items={filtered.slice(0, 200)} />
-        </Panel>
+        <>
+          <div className="row between" style={{ padding: "0 4px" }}>
+            <span className="tiny faint">{filtered.length} titres · mis à jour {ago(news.data?.value.generatedAt ?? null)}</span>
+            {news.data && <DataBadge status={news.data.stale ? "stale" : "delayed"} date={news.data.value.generatedAt} provider="RSS institutionnels + GDELT" />}
+          </div>
+          {groupByDay(filtered.slice(0, shown)).map(([day, list]) => (
+            <section key={day} className="ios-section">
+              <div className="ios-section-title">{day}</div>
+              <NewsRows items={list} />
+            </section>
+          ))}
+          {filtered.length > shown && (
+            <button className="btn" onClick={() => setShown(shown + PAGE)}>Afficher plus ({filtered.length - shown})</button>
+          )}
+        </>
       )}
     </>
   );
@@ -84,15 +167,27 @@ function NewsList({ initialQ }: { initialQ: string }) {
 function NewsRows({ items }: { items: NewsItem[] }) {
   if (!items.length) return <Empty>Aucun résultat.</Empty>;
   return (
-    <div className="col" style={{ gap: 0 }}>
+    <div className="news-list">
       {items.map((n, i) => (
-        <div key={n.url + i} style={{ padding: "8px 0", borderBottom: "1px solid var(--border)" }}>
-          <a href={n.url} target="_blank" rel="noopener noreferrer nofollow">{n.title}</a>
-          <div className="tiny faint">
-            {n.source} · {n.published ? `${fmtDate(n.published, true)} (${ago(n.published)})` : "date inconnue"} · {n.topic}
-            {n.tickers?.map((t) => <a key={t} href={assetHref(t)} style={{ marginLeft: 6 }}>{t}</a>)}
+        <article key={n.url + i} className="news-row">
+          <a className="news-link" href={n.url} target="_blank" rel="noopener noreferrer nofollow">
+            <div className="news-meta">
+              <span className="news-src">{n.source}</span>
+              <span>{n.published ? `${ago(n.published)} · ${new Date(n.published).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}` : "date inconnue"}</span>
+            </div>
+            <div className="news-title">{n.title}</div>
+          </a>
+          <div className="news-tags">
+            {!isFrench(n) && (
+              <a className="badge delayed" href={translateUrl(n.url)} target="_blank" rel="noopener noreferrer nofollow" title="Ouvre l'article traduit automatiquement par Google Traduction">
+                EN · Traduire en français
+              </a>
+            )}
+            <span className="badge">{n.topic.charAt(0).toUpperCase() + n.topic.slice(1)}</span>
+            {n.country && <span className="badge">{n.country}</span>}
+            {n.tickers?.map((t) => <a key={t} className="badge calc" href={assetHref(t)}>{t}</a>)}
           </div>
-        </div>
+        </article>
       ))}
     </div>
   );
@@ -132,17 +227,22 @@ function Calendar() {
         <Empty>Aucun événement disponible. Les événements apparaissent après l'exécution du workflow « Data » (et, pour les résultats d'entreprises, après le déverrouillage des données sous licence).</Empty>
       ) : (
         byDay.map(([d, evs]) => (
-          <Panel key={d} title={fmtDate(d)}>
-            {evs.map((e, i) => (
-              <div key={i} className="row between" style={{ padding: "5px 0", borderBottom: "1px solid var(--border)" }}>
-                <span>
-                  <span className="badge">{KIND_LABEL[e.kind]}</span>{" "}
-                  {e.symbol ? <a href={assetHref(e.symbol)}>{e.title}</a> : e.url ? <a href={e.url} target="_blank" rel="noopener noreferrer">{e.title}</a> : e.title}
-                </span>
-                <span className="tiny faint">{e.time ?? ""} {e.country ?? ""} · {e.source}</span>
-              </div>
-            ))}
-          </Panel>
+          <section key={d} className="ios-section">
+            <div className="ios-section-title">{dayLabel(d + "T12:00:00")}</div>
+            <div className="news-list">
+              {evs.map((e, i) => (
+                <div key={i} className="news-row">
+                  <div className="news-meta">
+                    <span className="news-src">{KIND_LABEL[e.kind]}</span>
+                    <span>{[e.time, e.country, e.source].filter(Boolean).join(" · ")}</span>
+                  </div>
+                  <div className="news-title">
+                    {e.symbol ? <a href={assetHref(e.symbol)}>{e.title}</a> : e.url ? <a href={e.url} target="_blank" rel="noopener noreferrer">{e.title}</a> : e.title}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
         ))
       )}
     </>

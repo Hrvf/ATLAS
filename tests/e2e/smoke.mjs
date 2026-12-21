@@ -63,7 +63,7 @@ for (const [label, dev] of [["iPhone", devices["iPhone 15 Pro"] ?? devices["iPho
     const m = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth, h1: document.querySelector("h1")?.textContent ?? "", crash: /Une erreur est survenue|Something went wrong/.test(document.body.innerText) }));
     check(`${label}: #/${r || "(cockpit)"} renders`, !m.crash && (r === "" || m.h1.length > 0), m.h1);
     check(`${label}: #/${r || "(cockpit)"} no horizontal overflow`, m.sw <= m.cw + 1, `${m.sw}px vs ${m.cw}px`);
-    if (SHOTS && ["", "markets", "asset/AAPL", "portfolio", "valuation", "backtest", "ai", "macro", "academy", "more", "settings"].includes(r)) await page.screenshot({ path: `screenshots/${label}-${(r || "cockpit").replace(/[^a-z0-9]+/gi, "_")}.png` });
+    if (SHOTS && ["", "markets", "asset/AAPL", "portfolio", "valuation", "backtest", "ai", "macro", "academy", "more", "settings", "news", "news?tab=calendar"].includes(r)) await page.screenshot({ path: `screenshots/${label}-${(r || "cockpit").replace(/[^a-z0-9]+/gi, "_")}.png` });
   }
 
   // Command palette: "MC" must offer LVMH.

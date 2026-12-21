@@ -17,22 +17,27 @@ from defusedxml import ElementTree as ET
 
 from common import Output, http_get, now_iso
 
+# (url, source, topic, country, language). French-language feeds come first: the app shows
+# French headlines by default; English institutional feeds stay available with a "Traduire" link.
 RSS = [
-    ("https://www.federalreserve.gov/feeds/press_all.xml", "Federal Reserve", "banques centrales", "US"),
-    ("https://www.ecb.europa.eu/rss/press.html", "BCE", "banques centrales", "EA"),
-    ("https://www.bis.org/doclist/all_pressrels.rss", "BRI (BIS)", "banques centrales", "INT"),
-    ("https://www.sec.gov/news/pressreleases.rss", "SEC", "régulation", "US"),
-    ("https://www.imf.org/en/News/RSS?language=eng", "FMI", "macroéconomie", "INT"),
+    ("https://services.lesechos.fr/rss/les-echos-finance-marches.xml", "Les Echos", "marchés", "FR", "fr"),
+    ("https://www.lemonde.fr/economie/rss_full.xml", "Le Monde", "économie", "FR", "fr"),
+    ("https://www.lefigaro.fr/rss/figaro_economie.xml", "Le Figaro", "économie", "FR", "fr"),
+    ("https://www.francetvinfo.fr/economie.rss", "franceinfo", "économie", "FR", "fr"),
+    ("https://www.federalreserve.gov/feeds/press_all.xml", "Federal Reserve", "banques centrales", "US", "en"),
+    ("https://www.ecb.europa.eu/rss/press.html", "BCE", "banques centrales", "EA", "en"),
+    ("https://www.bis.org/doclist/all_pressrels.rss", "BRI (BIS)", "banques centrales", "INT", "en"),
+    ("https://www.sec.gov/news/pressreleases.rss", "SEC", "régulation", "US", "en"),
+    ("https://www.imf.org/en/News/RSS?language=eng", "FMI", "macroéconomie", "INT", "en"),
 ]
+# GDELT DOC API, restricted to French-language sources.
 GDELT_TOPICS = [
-    ("marchés", '("stock market" OR "stocks" OR "equities") (Wall Street OR Nasdaq OR "S&P 500")'),
-    ("marchés", '("CAC 40" OR "Bourse de Paris" OR "Euro Stoxx")'),
-    ("résultats", '("quarterly results" OR "earnings beat" OR "earnings miss" OR "quarterly earnings")'),
-    ("fusions-acquisitions", '("merger" OR "acquisition" OR "takeover bid") (billion)'),
-    ("introductions en bourse", '("IPO" OR "initial public offering")'),
-    ("macroéconomie", '("inflation" OR "GDP" OR "unemployment rate") (economy)'),
-    ("matières premières", '("oil prices" OR "Brent crude" OR "gold price")'),
-    ("crypto", '("bitcoin" OR "ethereum") (price OR ETF)'),
+    ("marchés", '("CAC 40" OR "Bourse de Paris" OR "Wall Street" OR "Euro Stoxx")'),
+    ("résultats", '("résultats annuels" OR "résultats semestriels" OR "chiffre d\'affaires trimestriel" OR "bénéfice net")'),
+    ("fusions-acquisitions", '("OPA" OR "fusion-acquisition" OR "offre publique d\'achat" OR "rachat de")'),
+    ("macroéconomie", '("inflation" OR "taux directeur" OR "croissance économique" OR "taux de chômage")'),
+    ("matières premières", '("prix du pétrole" OR "Brent" OR "cours de l\'or")'),
+    ("crypto", '("bitcoin" OR "ethereum" OR "cryptomonnaie")'),
 ]
 IMPORTANT_RELEASES = ["Consumer Price Index", "Employment Situation", "Gross Domestic Product", "Personal Income and Outlays", "Advance Monthly Sales for Retail", "Industrial Production", "Producer Price Index", "Job Openings and Labor Turnover", "Housing Starts", "Durable Goods", "Unemployment Insurance Weekly Claims", "H.15 Selected Interest Rates"]
 
@@ -50,7 +55,7 @@ def parse_date(s: str | None) -> str | None:
         return None
 
 
-def parse_rss(xml_text: str, source: str, topic: str, country: str, limit: int = 25) -> list[dict]:
+def parse_rss(xml_text: str, source: str, topic: str, country: str, limit: int = 25, lang: str = "en") -> list[dict]:
     root = ET.fromstring(xml_text.encode() if isinstance(xml_text, str) else xml_text)
     items = []
     ns_atom = "{http://www.w3.org/2005/Atom}"
@@ -65,7 +70,7 @@ def parse_rss(xml_text: str, source: str, topic: str, country: str, limit: int =
             link = le.get("href", "") if le is not None else ""
         date = it.findtext("pubDate") or it.findtext("{http://purl.org/dc/elements/1.1/}date") or it.findtext(f"{ns_atom}updated")
         if title and link.startswith("http"):
-            items.append({"title": title[:300], "url": link, "source": source, "published": parse_date(date), "topic": topic, "country": country})
+            items.append({"title": title[:300], "url": link, "source": source, "published": parse_date(date), "topic": topic, "country": country, "lang": lang})
         if len(items) >= limit:
             break
     return items
@@ -74,20 +79,20 @@ def parse_rss(xml_text: str, source: str, topic: str, country: str, limit: int =
 def run(out: Output) -> None:
     items: list[dict] = []
     errors: list[str] = []
-    for url, source, topic, country in RSS:
+    for url, source, topic, country, lang in RSS:
         try:
-            items += parse_rss(http_get(url).content.lstrip(b"\xef\xbb\xbf \t\r\n"), source, topic, country)
+            items += parse_rss(http_get(url).content.lstrip(b"\xef\xbb\xbf \t\r\n"), source, topic, country, lang=lang)
         except Exception as e:  # noqa: BLE001
             errors.append(f"{source}: {e}")
     for n, (topic, q) in enumerate(GDELT_TOPICS):
         if n:
             time.sleep(6)  # GDELT asks for at most one request every 5 seconds
         try:
-            j = http_get(f"https://api.gdeltproject.org/api/v2/doc/doc?query={urllib.parse.quote(q)}%20sourcelang:english&mode=artlist&format=json&maxrecords=25&sort=datedesc&timespan=3d").json()
+            j = http_get(f"https://api.gdeltproject.org/api/v2/doc/doc?query={urllib.parse.quote(q)}%20sourcelang:french&mode=artlist&format=json&maxrecords=25&sort=datedesc&timespan=3d").json()
             for a in j.get("articles", []):
                 sd = a.get("seendate", "")
                 pub = f"{sd[0:4]}-{sd[4:6]}-{sd[6:8]}T{sd[9:11]}:{sd[11:13]}:00Z" if len(sd) >= 13 else None
-                items.append({"title": a.get("title", "")[:300], "url": a.get("url"), "source": a.get("domain"), "published": pub, "topic": topic, "country": a.get("sourcecountry")})
+                items.append({"title": a.get("title", "")[:300], "url": a.get("url"), "source": a.get("domain"), "published": pub, "topic": topic, "country": a.get("sourcecountry"), "lang": "fr"})
         except Exception as e:  # noqa: BLE001
             errors.append(f"GDELT {topic}: {e}")
     seen = set()
@@ -100,7 +105,7 @@ def run(out: Output) -> None:
     ok = len(uniq) > 0
     if ok:
         out.write_public("p/news.json", {"generatedAt": now_iso(), "items": uniq[:400]})
-    out.record("news", path="p/news.json", restricted=False, provider="RSS institutionnels + GDELT", license="Titres + liens uniquement (courte citation, lien vers l'original)", ok=ok, count=len(uniq), message="; ".join(errors)[:300])
+    out.record("news", path="p/news.json", restricted=False, provider="RSS presse française et institutions + GDELT (sources francophones)", license="Titres + liens uniquement (courte citation, lien vers l'original)", ok=ok, count=len(uniq), message="; ".join(errors)[:300])
     print(f"[news] {len(uniq)} items, errors: {errors}")
 
     # ---------- calendar ----------

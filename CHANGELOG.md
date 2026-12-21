@@ -6,6 +6,8 @@ Nouvelle interface **mobile uniquement**, style iOS haut de gamme.
 
 - Une seule mise en page pour tous les appareils : colonne unique (largeur iPhone, centrée sur iPad), plus de barre latérale.
 - Grands titres, barre de navigation translucide (flou) avec bouton « Retour » et recherche, barre d'onglets floutée.
+- **Onglet Actualités** dans la barre du bas (Cockpit, Actualités, Marchés, Portefeuille, Plus) ; la recherche passe dans la loupe en haut à droite. Page refaite : champ de recherche iOS, thèmes en pastilles défilantes, filtre de source, titres groupés par jour (Aujourd'hui, Hier…), source et heure, chargement progressif ; calendrier au même format.
+- **Actualités en français** : flux RSS de la presse économique française (Les Echos, Le Monde, Le Figaro, franceinfo) et GDELT limité aux sources francophones ; affichage « En français » par défaut. Les communiqués officiels en anglais (Fed, BCE, SEC…) restent accessibles via « Toutes », avec un lien « Traduire en français » (Google Traduction, ouvert à la demande).
 - Onglet « Plus » devenu une page en listes groupées façon Réglages iOS (icônes colorées).
 - Cotations en lignes façon app Bourse : nom, symbole, statut de la donnée, mini-courbe, cours et pastille de variation (cockpit, marchés, plus fortes variations). Le tri des marchés (jour, 1 mois, YTD, 1 an) change la pastille.
 - Couleurs système Apple (vert #30D158, rouge #FF453A, orange #FF9F0A), fond noir pur, cartes #1C1C1E, séparateurs fins, chiffres tabulaires en SF Pro, contrôles segmentés, boutons capsule, champs iOS.

@@ -97,7 +97,7 @@ export function Dashboard() {
       <Panel title="Actualités" right={news.data ? <DataBadge status={news.data.stale ? "stale" : "delayed"} date={news.data.value.generatedAt} provider="RSS institutionnels + GDELT" /> : undefined}>
         {news.loading ? <Loading /> : news.data?.value.items.length ? (
           <div className="col" style={{ gap: 2 }}>
-            {news.data.value.items.slice(0, 8).map((n) => (
+            {[...news.data.value.items.filter((n) => n.lang === "fr"), ...news.data.value.items.filter((n) => n.lang !== "fr")].slice(0, 8).map((n) => (
               <a key={n.url} href={n.url} target="_blank" rel="noopener noreferrer" className="row" style={{ flexWrap: "nowrap", padding: "6px 0", borderBottom: "0.5px solid var(--border)", color: "var(--text)", minHeight: 44 }}>
                 <span className="tiny faint nowrap" style={{ width: 64 }}>{ago(n.published)}</span>
                 <span className="ellipsis small" style={{ flex: 1 }}>{n.title}</span>

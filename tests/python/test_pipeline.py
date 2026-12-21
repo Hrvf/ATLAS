@@ -74,7 +74,14 @@ def test_rss_parsing_keeps_titles_and_links_only():
       <item><title>Rate decision</title><link>https://example.org/a</link><pubDate>Wed, 17 Dec 2025 19:00:00 GMT</pubDate><description>LONG BODY</description></item>
       <item><title>No link</title></item></channel></rss>"""
     items = news.parse_rss(xml, "Fed", "banques centrales", "US")
-    assert items == [{"title": "Rate decision", "url": "https://example.org/a", "source": "Fed", "published": "2025-12-17T19:00:00Z", "topic": "banques centrales", "country": "US"}]
+    assert items == [{"title": "Rate decision", "url": "https://example.org/a", "source": "Fed", "published": "2025-12-17T19:00:00Z", "topic": "banques centrales", "country": "US", "lang": "en"}]
+    fr = news.parse_rss(xml, "Les Echos", "marchés", "FR", lang="fr")
+    assert fr[0]["lang"] == "fr"
+
+
+def test_news_sources_are_mostly_french():
+    assert all(len(r) == 5 and r[4] in ("fr", "en") for r in news.RSS)
+    assert [r[4] for r in news.RSS].count("fr") >= 4
 
 
 def test_rss_rejects_xml_bombs():

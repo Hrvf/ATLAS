@@ -114,7 +114,7 @@ export function toTwelveDataSymbol(s: string): string | null {
 export async function gdeltNews(query: string, max = 25): Promise<NewsItem[]> {
   rateLimit("GDELT", 10);
   const j = await getJson<{ articles?: { url: string; title: string; seendate: string; domain: string; sourcecountry?: string }[] }>(
-    `https://api.gdeltproject.org/api/v2/doc/doc?query=${encodeURIComponent(query)}&mode=artlist&format=json&maxrecords=${max}&sort=datedesc&timespan=7d`,
+    `https://api.gdeltproject.org/api/v2/doc/doc?query=${encodeURIComponent(`${query} sourcelang:french`)}&mode=artlist&format=json&maxrecords=${max}&sort=datedesc&timespan=7d`,
     "GDELT",
   );
   return (j.articles ?? []).map((a) => ({
@@ -124,6 +124,7 @@ export async function gdeltNews(query: string, max = 25): Promise<NewsItem[]> {
     published: a.seendate ? `${a.seendate.slice(0, 4)}-${a.seendate.slice(4, 6)}-${a.seendate.slice(6, 8)}T${a.seendate.slice(9, 11)}:${a.seendate.slice(11, 13)}:00Z` : null,
     topic: "entreprise",
     country: a.sourcecountry,
+    lang: "fr",
   }));
 }
 
