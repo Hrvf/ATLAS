@@ -1,0 +1,31 @@
+/** Provider registry: what ATLAS uses, how, and under which terms. Mirrors DATA_PROVIDERS.md. */
+export interface ProviderInfo {
+  id: string;
+  name: string;
+  used: "GitHub Actions" | "Navigateur" | "Les deux" | "Non utilisé";
+  coverage: string;
+  freeTier: string;
+  quota: string;
+  frequency: string;
+  key: string;
+  cors: string;
+  storage: string;
+  terms: string;
+  risk: string;
+  url: string;
+}
+
+export const PROVIDERS: ProviderInfo[] = [
+  { id: "yahoo", name: "Yahoo Finance via yfinance", used: "GitHub Actions", coverage: "Indices, actions mondiales, ETF, FX, matières premières, taux US (cours quotidiens ajustés), quelques données descriptives", freeTier: "Gratuit, API non officielle", quota: "Non documenté (limitation par IP possible)", frequency: "1×/jour ouvré après clôture US", key: "Aucune", cors: "Non (pas d'appel depuis le navigateur)", storage: "Usage personnel uniquement : chiffré avant publication (AES-256-GCM)", terms: "Conditions Yahoo : usage personnel, pas de redistribution", risk: "Peut cesser de fonctionner sans préavis ; données à recouper", url: "https://legal.yahoo.com/" },
+  { id: "sec", name: "SEC EDGAR (companyfacts XBRL)", used: "GitHub Actions", coverage: "États financiers annuels des sociétés cotées US (10-K)", freeTier: "Gratuit, officiel", quota: "10 requêtes/s, User-Agent avec contact obligatoire", frequency: "1×/jour ouvré", key: "Aucune (variable SEC_USER_AGENT)", cors: "Non", storage: "Domaine public : publié en clair", terms: "Fair access policy SEC", risk: "Étiquettes XBRL hétérogènes selon les sociétés : normalisation imparfaite signalée", url: "https://www.sec.gov/os/accessing-edgar-data" },
+  { id: "fred", name: "FRED (St. Louis Fed) — graph CSV", used: "GitHub Actions", coverage: "Séries macro US (BEA, BLS, Fed, Trésor) + séries OCDE", freeTier: "Gratuit", quota: "Raisonnable (pas de clé pour fredgraph.csv)", frequency: "Quotidienne", key: "Aucune (clé gratuite optionnelle pour le calendrier des publications)", cors: "Non", storage: "Seules les séries du domaine public US et OCDE (CC BY 4.0) sont publiées", terms: "Certaines séries FRED sont soumises au droit d'auteur de tiers : exclues", risk: "Faible", url: "https://fred.stlouisfed.org/legal/" },
+  { id: "ecb", name: "BCE — Data Portal", used: "GitHub Actions", coverage: "Inflation HICP, taux directeurs BCE, M3, chômage zone euro, courbe AAA", freeTier: "Gratuit, officiel", quota: "Non spécifié", frequency: "Quotidienne", key: "Aucune", cors: "Non requis", storage: "Réutilisation autorisée avec mention de la source", terms: "ECB statistics reuse policy", risk: "Faible", url: "https://www.ecb.europa.eu/stats/ecb_statistics/governance_and_quality_framework/html/usage_policy.en.html" },
+  { id: "worldbank", name: "Banque mondiale — WDI", used: "Les deux", coverage: "PIB, croissance, inflation, chômage, dette, balances — tous pays (annuel)", freeTier: "Gratuit", quota: "Non spécifié", frequency: "Annuelle (publication tardive)", key: "Aucune", cors: "Oui", storage: "CC BY 4.0", terms: "Attribution requise", risk: "Données annuelles, retard de 1 à 2 ans", url: "https://www.worldbank.org/en/about/legal/terms-of-use-for-datasets" },
+  { id: "frankfurter", name: "Frankfurter (taux de référence BCE)", used: "Navigateur", coverage: "~30 devises, historique depuis 1999", freeTier: "Gratuit, open source", quota: "Pas de limite documentée", frequency: "1×/jour ouvré (~16 h CET)", key: "Aucune", cors: "Oui", storage: "Données BCE réutilisables avec mention", terms: "Service communautaire", risk: "Service tiers bénévole", url: "https://frankfurter.dev/" },
+  { id: "coingecko", name: "CoinGecko (API publique)", used: "Navigateur", coverage: "Cryptoactifs : cours, variation 24 h, historique", freeTier: "Gratuit sans clé (public)", quota: "~5 à 30 appels/min selon charge", frequency: "Quasi temps réel (cache ~1 min)", key: "Aucune", cors: "Oui", storage: "Affichage personnel avec attribution ; pas de redistribution", terms: "Attribution « Data provided by CoinGecko »", risk: "429 en cas de surcharge : ATLAS met en cache", url: "https://www.coingecko.com/en/api_terms" },
+  { id: "twelvedata", name: "Twelve Data", used: "Navigateur", coverage: "Actions, ETF, FX, crypto (historique quotidien)", freeTier: "Offre Basic gratuite", quota: "800 requêtes/jour, 8/min", frequency: "Différé", key: "Oui — clé personnelle saisie sur l'appareil", cors: "Oui", storage: "Usage personnel", terms: "Pas de redistribution sur l'offre gratuite", risk: "Couverture européenne partielle sur l'offre gratuite", url: "https://twelvedata.com/terms" },
+  { id: "rss", name: "Flux RSS institutionnels (Fed, BCE, BRI, SEC, FMI)", used: "GitHub Actions", coverage: "Communiqués officiels", freeTier: "Gratuit", quota: "—", frequency: "3×/jour", key: "Aucune", cors: "Non", storage: "Titres, dates et liens seulement", terms: "Contenus officiels ; liens vers l'original", risk: "Faible", url: "https://www.federalreserve.gov/feeds/feeds.htm" },
+  { id: "gdelt", name: "GDELT DOC 2.0", used: "Les deux", coverage: "Index mondial d'articles de presse (titres, liens)", freeTier: "Gratuit", quota: "Limitation douce", frequency: "15 min", key: "Aucune", cors: "Oui", storage: "Métadonnées seulement (pas de texte d'article)", terms: "Usage libre avec citation de GDELT", risk: "Sources de qualité variable", url: "https://www.gdeltproject.org/about.html#termsofuse" },
+  { id: "tradingview", name: "Widgets TradingView", used: "Non utilisé", coverage: "—", freeTier: "Widgets gratuits", quota: "—", frequency: "—", key: "—", cors: "—", storage: "Interdit d'en extraire les données", terms: "Les widgets ne sont pas une API de données", risk: "Non utilisé par ATLAS (seule la bibliothèque open source Lightweight Charts™ est utilisée)", url: "https://www.tradingview.com/policies/" },
+  { id: "alphavantage", name: "Alpha Vantage / FMP / Finnhub / Polygon", used: "Non utilisé", coverage: "Étudiés", freeTier: "Offres gratuites très limitées (25 req/jour pour Alpha Vantage)", quota: "Faible", frequency: "—", key: "Oui", cors: "Variable", storage: "Redistribution interdite", terms: "Conditions restrictives", risk: "Clé exposée si appelée depuis un site public", url: "https://www.alphavantage.co/terms_of_service/" },
+];

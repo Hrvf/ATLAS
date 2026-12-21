@@ -1,0 +1,6 @@
+yfinance==1.*
+pandas>=2.2
+requests>=2.32
+cryptography>=44
+defusedxml>=0.7.1
+pytest>=8
