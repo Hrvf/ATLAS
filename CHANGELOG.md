@@ -1,11 +1,22 @@
 # Changelog
 
+## 0.2.0 — 2026-12-21
+
+Nouvelle interface **mobile uniquement**, style iOS haut de gamme.
+
+- Une seule mise en page pour tous les appareils : colonne unique (largeur iPhone, centrée sur iPad), plus de barre latérale.
+- Grands titres, barre de navigation translucide (flou) avec bouton « Retour » et recherche, barre d'onglets floutée.
+- Onglet « Plus » devenu une page en listes groupées façon Réglages iOS (icônes colorées).
+- Cotations en lignes façon app Bourse : nom, symbole, statut de la donnée, mini-courbe, cours et pastille de variation (cockpit, marchés, plus fortes variations). Le tri des marchés (jour, 1 mois, YTD, 1 an) change la pastille.
+- Couleurs système Apple (vert #30D158, rouge #FF453A, orange #FF9F0A), fond noir pur, cartes #1C1C1E, séparateurs fins, chiffres tabulaires en SF Pro, contrôles segmentés, boutons capsule, champs iOS.
+- Inchangé : badges de statut des données, mode DÉMO signalé partout, aucune donnée inventée.
+
 ## 0.1.0 — 2026-12-21
 
 Première version fonctionnelle.
 
 - **Audit** des projets de référence (licences, maintenance, compatibilité statique) et registre des fournisseurs de données.
-- **Application PWA** React 19 + TypeScript + Vite : design OLED, barre d'onglets iPhone, barre latérale iPad, palette de commandes ⌘K, mode hors ligne, icône et écran de lancement originaux.
+- **Application PWA** React 19 + TypeScript + Vite : design OLED, barre d'onglets iPhone, barre latérale iPad (remplacée en 0.2.0), palette de commandes ⌘K, mode hors ligne, icône et écran de lancement originaux.
 - **Modules** : cockpit, marchés, fiche actif avec graphique technique (20+ indicateurs, tracés), fondamentaux & ratios, Valuation Lab (DCF, FCFE, DDM, multiples, SOTP, DCF inversé, sensibilité, scénarios), screener à presets, portefeuille (TWR, MWR, risques, stress tests, CSV/JSON, sauvegarde chiffrée), paper trading, backtesting (Web Worker, Monte-Carlo), macro (courbes des taux, banques centrales, comparaisons Banque mondiale), actualités & calendrier, ATLAS Intelligence, Academy, 15 calculatrices, alertes & watchlists, réglages, sources.
 - **Pipeline GitHub Actions** : yfinance (chiffré AES-256-GCM), SEC EDGAR, FRED, BCE, Banque mondiale, RSS officiels, GDELT ; conservation de la dernière valeur valide ; branche `data` orpheline ; déploiement Pages.
 - **Tests** : 63 tests unitaires TypeScript, 9 tests pytest, test de bout en bout Playwright (110 vérifications, émulation iPhone/iPad, mode DÉMO).

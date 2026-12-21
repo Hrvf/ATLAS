@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { Heatmap, QuoteTile, DataNotice } from "../components/market";
+import { Heatmap, QuoteList, QuoteRow, DataNotice } from "../components/market";
 import { Icon } from "../components/Icon";
-import { Change, DataBadge, Empty, Loading, Panel } from "../components/ui";
-import { ago, fmtDate, fmtPrice } from "../core/format";
+import { DataBadge, Empty, Loading, Panel } from "../components/ui";
+import { ago, fmtDate } from "../core/format";
 import { useAsync, useLocalState, useNow } from "../core/hooks";
-import { assetHref, href } from "../core/router";
+import { href } from "../core/router";
 import { EXCHANGES, sessionState } from "../data/markets";
 import { getCalendar, getNews } from "../data/service";
 import { useMarket } from "../data/useMarket";
@@ -51,14 +51,14 @@ export function Dashboard() {
   const movers = useMemo(() => [...equities].sort((a, b) => (b.changePct as number) - (a.changePct as number)), [equities]);
   const ids = [...order, ...ALL.map((w) => w.id).filter((id) => !order.includes(id))];
 
-  const tiles = (list: typeof rows) => (list.length ? <div className="grid grid-tiles">{list.map((r) => <QuoteTile key={r.inst.s} r={r} />)}</div> : <Empty>Aucune donnée.</Empty>);
+  const tiles = (list: typeof rows) => (list.length ? <QuoteList rows={list} /> : <Empty>Aucune donnée.</Empty>);
 
   const widgets: Record<WidgetId, ReactNode> = {
-    indices: <Panel title="Indices" right={<a href={href("markets")} className="small">Tout voir</a>}>{tiles(byClass("index").filter((r) => r.inst.s !== "^VIX"))}</Panel>,
-    rates: <Panel title="Taux & volatilité">{tiles([...byClass("rate"), ...rows.filter((r) => r.inst.s === "^VIX")])}</Panel>,
-    commodities: <Panel title="Matières premières">{tiles(byClass("commodity"))}</Panel>,
-    fx: <Panel title="Devises">{tiles(byClass("fx"))}</Panel>,
-    crypto: <Panel title="Crypto">{tiles(byClass("crypto"))}</Panel>,
+    indices: <Panel title="Indices" flush right={<a href={href("markets")} className="small">Tout voir</a>}>{tiles(byClass("index").filter((r) => r.inst.s !== "^VIX"))}</Panel>,
+    rates: <Panel title="Taux & volatilité" flush>{tiles([...byClass("rate"), ...rows.filter((r) => r.inst.s === "^VIX")])}</Panel>,
+    commodities: <Panel title="Matières premières" flush>{tiles(byClass("commodity"))}</Panel>,
+    fx: <Panel title="Devises" flush>{tiles(byClass("fx"))}</Panel>,
+    crypto: <Panel title="Crypto" flush>{tiles(byClass("crypto"))}</Panel>,
     clocks: (
       <Panel title="Places boursières" right={<span className="tiny faint">Horaires réguliers · jours fériés non gérés</span>}>
         <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(140px, 1fr))", gap: 6 }}>
@@ -77,24 +77,13 @@ export function Dashboard() {
       </Panel>
     ),
     movers: (
-      <Panel title="Plus fortes variations (univers couvert)">
+      <Panel title="Plus fortes variations">
         {movers.length ? (
-          <div className="grid grid-2">
-            {[movers.slice(0, 6), movers.slice(-6).reverse()].map((list, k) => (
+          <div className="col" style={{ gap: 14 }}>
+            {[movers.slice(0, 5), movers.slice(-5).reverse()].map((list, k) => (
               <div key={k}>
-                <div className="tiny faint" style={{ marginBottom: 4 }}>{k ? "Baisses" : "Hausses"}</div>
-                <div className="table-wrap"><table className="t">
-                  <tbody>
-                    {list.map((r) => (
-                      <tr key={r.inst.s} className="click" onClick={() => (location.hash = assetHref(r.inst.s))}>
-                        <td className="mono">{r.inst.s}</td>
-                        <td className="ellipsis" style={{ maxWidth: 120 }}>{r.inst.n}</td>
-                        <td className="num">{fmtPrice(r.last)}</td>
-                        <td className="num"><Change value={r.changePct} /></td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table></div>
+                <div className="ios-section-title" style={{ padding: "0 0 6px" }}>{k ? "Baisses" : "Hausses"}</div>
+                <div className="qlist inset">{list.map((r) => <QuoteRow key={r.inst.s} r={r} />)}</div>
               </div>
             ))}
           </div>
@@ -103,13 +92,13 @@ export function Dashboard() {
         )}
       </Panel>
     ),
-    heatmap: <Panel title="Heatmap — actions couvertes (variation de la dernière séance)"><Heatmap rows={equities} /></Panel>,
+    heatmap: <Panel title="Heatmap" right={<span className="tiny faint">Actions couvertes · dernière séance</span>}><Heatmap rows={equities} /></Panel>,
     news: (
       <Panel title="Actualités" right={news.data ? <DataBadge status={news.data.stale ? "stale" : "delayed"} date={news.data.value.generatedAt} provider="RSS institutionnels + GDELT" /> : undefined}>
         {news.loading ? <Loading /> : news.data?.value.items.length ? (
           <div className="col" style={{ gap: 2 }}>
             {news.data.value.items.slice(0, 8).map((n) => (
-              <a key={n.url} href={n.url} target="_blank" rel="noopener noreferrer" className="row" style={{ flexWrap: "nowrap", padding: "6px 0", borderBottom: "1px solid var(--border)", color: "var(--text)" }}>
+              <a key={n.url} href={n.url} target="_blank" rel="noopener noreferrer" className="row" style={{ flexWrap: "nowrap", padding: "6px 0", borderBottom: "0.5px solid var(--border)", color: "var(--text)", minHeight: 44 }}>
                 <span className="tiny faint nowrap" style={{ width: 64 }}>{ago(n.published)}</span>
                 <span className="ellipsis small" style={{ flex: 1 }}>{n.title}</span>
                 <span className="tiny faint nowrap">{n.source}</span>
@@ -132,7 +121,7 @@ export function Dashboard() {
       </Panel>
     ),
     watchlist: (
-      <Panel title={wl.data?.[0]?.name ?? "Watchlist"} right={<a href={href("alerts")} className="small">Gérer</a>}>
+      <Panel title={wl.data?.[0]?.name ?? "Watchlist"} flush right={<a href={href("alerts")} className="small">Gérer</a>}>
         {wl.data?.[0]?.symbols.length ? tiles(wl.data[0].symbols.map((s) => m.data?.bySymbol.get(s)).filter((x): x is NonNullable<typeof x> => !!x)) : <Empty>Watchlist vide — ajoutez des favoris depuis une fiche d'actif (★).</Empty>}
       </Panel>
     ),
@@ -148,7 +137,7 @@ export function Dashboard() {
             {m.data?.summaryAt && <> · cours mis à jour {ago(m.data.summaryAt)}</>}
           </div>
         </div>
-        <div className="row">
+        <div className="row" style={{ marginTop: 2 }}>
           <button className="btn sm" onClick={() => m.reload()} aria-label="Actualiser"><Icon name="refresh" size={16} /> Actualiser</button>
           <button className={`btn sm ${edit ? "primary" : ""}`} onClick={() => setEdit(!edit)}>{edit ? "Terminer" : "Personnaliser"}</button>
         </div>

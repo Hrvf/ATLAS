@@ -1,9 +1,7 @@
 import { useMemo, useState } from "react";
-import { DataNotice, Heatmap } from "../components/market";
-import { Sparkline } from "../components/Sparkline";
-import { Change, DataBadge, Loading, Seg } from "../components/ui";
-import { fmtPrice } from "../core/format";
-import { assetHref, useRoute } from "../core/router";
+import { DataNotice, Heatmap, QuoteList } from "../components/market";
+import { Change, Loading, Seg } from "../components/ui";
+import { useRoute } from "../core/router";
 import { useMarket, type MarketRow } from "../data/useMarket";
 
 const CLASSES = [
@@ -63,41 +61,13 @@ export default function Markets() {
           ))}
         </div>
       ) : (
-        <section className="panel flush">
-          <div className="table-wrap">
-            <table className="t">
-              <thead>
-                <tr>
-                  <th className="first" onClick={() => setSort("name")} style={{ cursor: "pointer" }}>Instrument</th>
-                  <th className="num">Dernier</th>
-                  <th className="num" onClick={() => setSort("chg")} style={{ cursor: "pointer" }}>Var. {sort === "chg" ? "▼" : ""}</th>
-                  <th className="num" onClick={() => setSort("1m")} style={{ cursor: "pointer" }}>1 mois {sort === "1m" ? "▼" : ""}</th>
-                  <th className="num" onClick={() => setSort("ytd")} style={{ cursor: "pointer" }}>YTD {sort === "ytd" ? "▼" : ""}</th>
-                  <th className="num" onClick={() => setSort("1y")} style={{ cursor: "pointer" }}>1 an {sort === "1y" ? "▼" : ""}</th>
-                  <th style={{ width: 110 }}>30 j</th>
-                  <th>Statut</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((r) => (
-                  <tr key={r.inst.s} className="click" onClick={() => (location.hash = assetHref(r.inst.s))}>
-                    <td className="first">
-                      <div className="mono small accent">{r.inst.s}</div>
-                      <div className="small ellipsis" style={{ maxWidth: 200 }}>{r.inst.n}</div>
-                    </td>
-                    <td className="num">{fmtPrice(r.last)} <span className="tiny faint">{r.inst.unit ?? r.inst.cur}</span></td>
-                    <td className="num"><Change value={r.changePct} /></td>
-                    <td className="num"><Change value={r.perf["1m"]} /></td>
-                    <td className="num"><Change value={r.perf.ytd} /></td>
-                    <td className="num"><Change value={r.perf["1y"]} /></td>
-                    <td style={{ width: 110, minWidth: 90 }}><Sparkline data={r.spark} height={24} /></td>
-                    <td><DataBadge status={r.status} date={r.date} provider={r.provider} /></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
+        <div className="col" style={{ gap: 10 }}>
+          <Seg label="Trier par" value={sort} onChange={setSort} options={[{ v: "name", l: "Nom" }, { v: "chg", l: "Jour" }, { v: "1m", l: "1 mois" }, { v: "ytd", l: "YTD" }, { v: "1y", l: "1 an" }]} />
+          <QuoteList rows={rows} value={sort === "name" || sort === "chg" ? undefined : (r) => r.perf[sort] ?? null} />
+          <p className="tiny faint" style={{ margin: "0 4px" }}>
+            Pastille : variation {sort === "1m" ? "sur 1 mois" : sort === "ytd" ? "depuis le 1er janvier" : sort === "1y" ? "sur 1 an" : "de la dernière séance"}. Touchez une ligne pour la fiche complète.
+          </p>
+        </div>
       )}
     </div>
   );

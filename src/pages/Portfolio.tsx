@@ -340,7 +340,7 @@ function Analytics({ ana, base, rf, st, total, rows, benchmark }: { ana: Portfol
               <div className="table-wrap">
                 <table className="t">
                   <thead><tr><th />{syms.map((s) => <th key={s} className="num">{s}</th>)}</tr></thead>
-                  <tbody>{syms.map((a, i) => <tr key={a}><td className="mono">{a}</td>{corrM[i].map((c, j) => <td key={j} className="num" style={{ background: Number.isFinite(c) ? `rgba(${c > 0 ? "255,158,50" : "124,183,255"},${Math.abs(c) * 0.35})` : undefined }}>{fmtNum(c, 2)}</td>)}</tr>)}</tbody>
+                  <tbody>{syms.map((a, i) => <tr key={a}><td className="mono">{a}</td>{corrM[i].map((c, j) => <td key={j} className="num" style={{ background: Number.isFinite(c) ? `rgba(${c > 0 ? "255,159,10" : "10,132,255"},${Math.abs(c) * 0.35})` : undefined }}>{fmtNum(c, 2)}</td>)}</tr>)}</tbody>
                 </table>
               </div>
             </>
