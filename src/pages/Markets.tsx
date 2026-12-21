@@ -63,9 +63,9 @@ export default function Markets() {
       ) : (
         <div className="col" style={{ gap: 10 }}>
           <Seg label="Trier par" value={sort} onChange={setSort} options={[{ v: "name", l: "Nom" }, { v: "chg", l: "Jour" }, { v: "1m", l: "1 mois" }, { v: "ytd", l: "YTD" }, { v: "1y", l: "1 an" }]} />
-          <QuoteList rows={rows} value={sort === "name" || sort === "chg" ? undefined : (r) => r.perf[sort] ?? null} />
+          <QuoteList rows={rows} label={{ name: "Var. %", chg: "Var. %", "1m": "1 mois", ytd: "YTD", "1y": "1 an" }[sort]} value={sort === "name" || sort === "chg" ? undefined : (r) => r.perf[sort] ?? null} />
           <p className="tiny faint" style={{ margin: "0 4px" }}>
-            Pastille : variation {sort === "1m" ? "sur 1 mois" : sort === "ytd" ? "depuis le 1er janvier" : sort === "1y" ? "sur 1 an" : "de la dernière séance"}. Touchez une ligne pour la fiche complète.
+            Dernière colonne : variation {sort === "1m" ? "sur 1 mois" : sort === "ytd" ? "depuis le 1er janvier" : sort === "1y" ? "sur 1 an" : "de la dernière séance"}. Statut : CLÔT = clôture du jj/mm, DIFF = différé, RT = temps réel, HIST = historique, ANCIEN = dernière valeur connue, N/D = indisponible, DÉMO = simulé. Touchez une ligne pour la fiche complète.
           </p>
         </div>
       )}

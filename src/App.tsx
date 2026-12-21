@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
 import { CommandPalette } from "./components/CommandPalette";
+import { Clock, TickerTape } from "./components/Terminal";
 import { Icon } from "./components/Icon";
 import { Loading } from "./components/ui";
 import { registerToast } from "./core/hooks";
@@ -25,50 +26,51 @@ const Sources = lazy(() => import("./pages/Sources"));
 
 interface NavItem {
   to: string;
+  code: string; // terminal function code
   label: string;
   icon: string;
-  color: string; // iOS system colour for the rounded icon square
+  color: string;
 }
 
 const NAV: { group: string; items: NavItem[] }[] = [
   {
     group: "Marchés",
     items: [
-      { to: "", label: "Cockpit", icon: "cockpit", color: "#FF9F0A" },
-      { to: "markets", label: "Marchés", icon: "markets", color: "#30D158" },
-      { to: "screener", label: "Screener", icon: "screener", color: "#0A84FF" },
-      { to: "news", label: "Actualités & agenda", icon: "news", color: "#FF453A" },
-      { to: "macro", label: "Macroéconomie", icon: "macro", color: "#64D2FF" },
+      { to: "", code: "HOME", label: "Cockpit", icon: "cockpit", color: "#FF9F0A" },
+      { to: "markets", code: "MKT", label: "Marchés", icon: "markets", color: "#30D158" },
+      { to: "screener", code: "EQS", label: "Screener", icon: "screener", color: "#0A84FF" },
+      { to: "news", code: "NEWS", label: "Actualités & agenda", icon: "news", color: "#FF453A" },
+      { to: "macro", code: "MACRO", label: "Macroéconomie", icon: "macro", color: "#64D2FF" },
     ],
   },
   {
     group: "Analyse",
     items: [
-      { to: "valuation", label: "Valorisation", icon: "valuation", color: "#30D158" },
-      { to: "backtest", label: "Backtesting", icon: "backtest", color: "#5E5CE6" },
-      { to: "ai", label: "ATLAS Intelligence", icon: "ai", color: "#BF5AF2" },
+      { to: "valuation", code: "DCF", label: "Valorisation", icon: "valuation", color: "#30D158" },
+      { to: "backtest", code: "BT", label: "Backtesting", icon: "backtest", color: "#5E5CE6" },
+      { to: "ai", code: "AI", label: "ATLAS Intelligence", icon: "ai", color: "#BF5AF2" },
     ],
   },
   {
     group: "Personnel",
     items: [
-      { to: "portfolio", label: "Portefeuille", icon: "portfolio", color: "#0A84FF" },
-      { to: "paper", label: "Paper trading", icon: "paper", color: "#FF9F0A" },
-      { to: "alerts", label: "Watchlists & alertes", icon: "alerts", color: "#FF375F" },
+      { to: "portfolio", code: "PORT", label: "Portefeuille", icon: "portfolio", color: "#0A84FF" },
+      { to: "paper", code: "PAPER", label: "Paper trading", icon: "paper", color: "#FF9F0A" },
+      { to: "alerts", code: "ALRT", label: "Watchlists & alertes", icon: "alerts", color: "#FF375F" },
     ],
   },
   {
     group: "Apprendre",
     items: [
-      { to: "academy", label: "Academy", icon: "academy", color: "#FFD60A" },
-      { to: "calc", label: "Calculatrices", icon: "calc", color: "#8E8E93" },
+      { to: "academy", code: "ACAD", label: "Academy", icon: "academy", color: "#FFD60A" },
+      { to: "calc", code: "CALC", label: "Calculatrices", icon: "calc", color: "#8E8E93" },
     ],
   },
   {
     group: "Système",
     items: [
-      { to: "sources", label: "Sources & données", icon: "sources", color: "#40C8E0" },
-      { to: "settings", label: "Réglages", icon: "settings", color: "#8E8E93" },
+      { to: "sources", code: "SRC", label: "Sources & données", icon: "sources", color: "#40C8E0" },
+      { to: "settings", code: "SET", label: "Réglages", icon: "settings", color: "#8E8E93" },
     ],
   },
 ];
@@ -76,7 +78,10 @@ const NAV: { group: string; items: NavItem[] }[] = [
 const TAB_ROOTS = ["", "news", "markets", "portfolio", "more"];
 const TAB_PATHS = ["", "news", "markets", "portfolio", "asset"];
 const TITLES: Record<string, string> = Object.fromEntries(NAV.flatMap((g) => g.items.map((i) => [i.to, i.label])));
-TITLES.more = "Plus";
+const CODES: Record<string, string> = Object.fromEntries(NAV.flatMap((g) => g.items.map((i) => [i.to, i.code])));
+CODES.more = "MENU";
+CODES.asset = "DES";
+TITLES.more = "Fonctions";
 TITLES.news = "Actualités";
 TITLES.asset = "Actif";
 
@@ -85,7 +90,8 @@ function More() {
   return (
     <div className="page">
       <div className="page-head">
-        <h1>Plus</h1>
+        <h1>Fonctions</h1>
+        <div className="sub">Tapez aussi le code dans la ligne de commande (ex. DCF, MACRO, AAPL).</div>
       </div>
       {NAV.map((g) => {
         const items = g.items.filter((i) => !TAB_PATHS.includes(i.to));
@@ -96,11 +102,9 @@ function More() {
             <div className="ios-list">
               {items.map((i) => (
                 <a key={i.to} className="ios-row" href={href(i.to)}>
-                  <span className="ico" style={{ background: i.color }}>
-                    <Icon name={i.icon} size={18} stroke={2} />
-                  </span>
+                  <span className="fn-code">{i.code}</span>
                   <span className="lbl-main">{i.label}</span>
-                  <Icon name="chev" size={16} stroke={2.4} className="chev" />
+                  <Icon name="chev" size={14} stroke={2.4} className="chev" />
                 </a>
               ))}
             </div>
@@ -216,10 +220,10 @@ export function App() {
   const title = p === "asset" ? (route.params[0] ?? "Actif") : (TITLES[p] ?? "ATLAS");
   const back = () => (history.length > 1 ? history.back() : navigate("more"));
   const tabs: { to: string; label: string; icon: string }[] = [
-    { to: "", label: "Cockpit", icon: "cockpit" },
-    { to: "news", label: "Actualités", icon: "news" },
-    { to: "markets", label: "Marchés", icon: "markets" },
-    { to: "portfolio", label: "Portefeuille", icon: "portfolio" },
+    { to: "", label: "HOME", icon: "cockpit" },
+    { to: "news", label: "NEWS", icon: "news" },
+    { to: "markets", label: "MKT", icon: "markets" },
+    { to: "portfolio", label: "PORT", icon: "portfolio" },
   ];
   const moreActive = p === "more" || !TAB_PATHS.includes(p);
 
@@ -228,21 +232,28 @@ export function App() {
       <header className={`navbar ${scrolled ? "scrolled" : ""}`}>
         <div className="navbar-inner">
           {isRoot ? (
-            <span className="nav-spacer" />
+            <a className="wordmark" href={href("")} aria-label="ATLAS — accueil">
+              ATLAS
+            </a>
           ) : (
             <button className="nav-btn" onClick={back} aria-label="Retour">
-              <Icon name="back" size={22} stroke={2.4} />
-              Retour
+              <Icon name="back" size={20} stroke={2.4} />
             </button>
           )}
-          <div className="nav-title" aria-hidden="true">
-            {title}
-          </div>
-          <button className="nav-btn round" onClick={() => setPalette(true)} aria-label="Rechercher (⌘K)">
-            <Icon name="search" size={18} stroke={2.2} />
+          <button className="cmdline" onClick={() => setPalette(true)} aria-label="Recherche universelle et commandes (⌘K)">
+            <span className="prompt">{CODES[p] ?? "›"}</span>
+            <span className="ph">Ticker ou fonction…</span>
+            <span className="go">GO</span>
           </button>
         </div>
+        <TickerTape />
       </header>
+
+      <div className="statusbar" aria-hidden="true">
+        <span className="accent">{CODES[p] ?? "—"}</span>
+        <span className="ellipsis">{title.toUpperCase()}</span>
+        <Clock />
+      </div>
 
       <main className="main">
         {settings.demo && (
@@ -257,13 +268,13 @@ export function App() {
         <div className="tabbar-inner">
           {tabs.map((t) => (
             <a key={t.to} href={href(t.to)} className={`tab ${active(t.to) ? "active" : ""}`} aria-current={active(t.to) ? "page" : undefined}>
-              <Icon name={t.icon} size={25} stroke={1.8} />
+              <Icon name={t.icon} size={22} stroke={1.7} />
               {t.label}
             </a>
           ))}
           <a href={href("more")} className={`tab ${moreActive ? "active" : ""}`}>
-            <Icon name="more" size={25} stroke={2.6} />
-            Plus
+            <Icon name="more" size={22} stroke={2.6} />
+            MENU
           </a>
         </div>
       </nav>

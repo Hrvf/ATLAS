@@ -172,8 +172,9 @@ function NewsRows({ items }: { items: NewsItem[] }) {
         <article key={n.url + i} className="news-row">
           <a className="news-link" href={n.url} target="_blank" rel="noopener noreferrer nofollow">
             <div className="news-meta">
-              <span className="news-src">{n.source}</span>
-              <span>{n.published ? `${ago(n.published)} · ${new Date(n.published).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}` : "date inconnue"}</span>
+              <span className="news-time">{n.published ? new Date(n.published).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) : "--:--"}</span>
+              <span className="news-src">{n.source.toUpperCase()}</span>
+              <span>{n.published ? ago(n.published) : "date inconnue"}</span>
             </div>
             <div className="news-title">{n.title}</div>
           </a>
