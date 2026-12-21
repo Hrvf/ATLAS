@@ -62,15 +62,14 @@ async function fetchRestricted<T>(path: string): Promise<T> {
   return decryptJson<T>(key, await res.arrayBuffer());
 }
 
-export function loadManifest(): Promise<Cached<Manifest | null>> {
-  return cached("manifest", 5 * MIN, async () => {
-    try {
-      return await fetchPublicJson<Manifest>("manifest.json");
-    } catch (e) {
-      if ((e as ProviderError).kind === "notfound") return null;
-      throw e;
-    }
-  });
+export async function loadManifest(): Promise<Cached<Manifest | null>> {
+  // "Not published yet" is never cached, so the app notices the first data run immediately.
+  try {
+    return await cached("manifest", 5 * MIN, () => fetchPublicJson<Manifest>("manifest.json"));
+  } catch (e) {
+    if ((e as ProviderError).kind === "notfound") return { value: null, fetchedAt: new Date().toISOString(), stale: false };
+    throw e;
+  }
 }
 
 // ---------------- Market summary (quotes, sparklines, performance, info) ----------------
