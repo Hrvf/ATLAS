@@ -7,7 +7,7 @@
 | Calculs financiers (indicateurs, ratios, TVM, obligations, DCF, portefeuille, backtest, paper) | **Testés** : 54 tests unitaires avec valeurs de référence (RSI StockCharts, XIRR Excel, échéancier d'emprunt, duration…) |
 | Stockage, sauvegardes, CSV, alertes, dossiers IA | **Testés** : 9 tests unitaires (IndexedDB simulé) |
 | Pipeline Python (normalisation SEC, flux RSS, sécurité XML, chiffrement, conservation des anciennes valeurs) | **Testé** hors ligne : 9 tests pytest, dont l'interopérabilité chiffrement Python → WebCrypto |
-| Application complète | **Testée** en build de production avec Playwright/Chromium en émulation iPhone 15 Pro et iPad Pro 11 : 23 écrans, absence de débordement horizontal, palette de commandes, backtest en Web Worker, calculatrice, rechargement hors ligne par le service worker — 110/110 vérifications, en **mode DÉMO** |
+| Application complète | **Testée** en build de production avec Playwright/Chromium en émulation iPhone 15 Pro et iPad Pro 11 : 24 écrans, absence de débordement horizontal, palette de commandes, backtest en Web Worker, calculatrice, rechargement hors ligne par le service worker — 114/114 vérifications, en **mode DÉMO** |
 | **Appels réels** aux fournisseurs (Yahoo, SEC, FRED, BCE, Banque mondiale, CoinGecko, Frankfurter, GDELT, Twelve Data) | **Non testés** : l'environnement de développement n'avait pas accès à ces domaines. Le premier lancement du workflow « Data » est le vrai test ; la page Sources affiche le statut de chaque jeu de données |
 | **Vrai iPhone / iPad, Safari iOS** | **Non testé** : seule une émulation Chromium a été possible (moteur différent de WebKit). À vérifier : installation sur l'écran d'accueil, safe areas, notifications, `DecompressionStream` (iOS ≥ 16.4) |
 

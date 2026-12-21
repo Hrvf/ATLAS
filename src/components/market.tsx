@@ -3,23 +3,38 @@ import { fmtPct, fmtPrice } from "../core/format";
 import { assetHref, href } from "../core/router";
 import type { MarketRow, MarketState } from "../data/useMarket";
 import { Sparkline } from "./Sparkline";
-import { Change, DataBadge } from "./ui";
+import { DataBadge } from "./ui";
 
-export function QuoteTile({ r }: { r: MarketRow }) {
+/** Apple Stocks-style row: name / symbol + data status, sparkline, price and change pill. */
+export function QuoteRow({ r, value }: { r: MarketRow; value?: number | null }) {
+  const v = value === undefined ? r.changePct : value;
+  const cls = v == null ? "" : v >= 0 ? "up" : "down";
   return (
-    <a className="tile" href={assetHref(r.inst.s)} aria-label={`${r.inst.n} ${fmtPrice(r.last)}`}>
-      <div className="row between" style={{ flexWrap: "nowrap" }}>
-        <span className="name ellipsis">{r.inst.n}</span>
+    <a className="qrow" href={assetHref(r.inst.s)} aria-label={`${r.inst.n} ${fmtPrice(r.last)} ${fmtPct(r.changePct)}`}>
+      <div style={{ minWidth: 0 }}>
+        <div className="sym ellipsis">{r.inst.n}</div>
+        <div className="nm">
+          <span>{r.inst.s}</span>
+          <DataBadge status={r.status} date={r.date} provider={r.provider} />
+        </div>
       </div>
-      <div className="row between" style={{ flexWrap: "nowrap", alignItems: "baseline" }}>
+      <Sparkline data={r.spark} height={30} />
+      <div className="rt">
         <span className="px">{r.last == null ? "—" : fmtPrice(r.last)}</span>
-        <Change value={r.changePct} />
-      </div>
-      <Sparkline data={r.spark} height={26} />
-      <div>
-        <DataBadge status={r.status} date={r.date} provider={r.provider} />
+        <span className={`pill ${cls}`}>{v == null ? "—" : fmtPct(v)}</span>
       </div>
     </a>
+  );
+}
+
+/** Grouped list of quote rows (inside a flush Panel or on its own). */
+export function QuoteList({ rows, value }: { rows: MarketRow[]; value?: (r: MarketRow) => number | null | undefined }) {
+  return (
+    <div className="qlist">
+      {rows.map((r) => (
+        <QuoteRow key={r.inst.s} r={r} value={value ? (value(r) ?? null) : undefined} />
+      ))}
+    </div>
   );
 }
 
@@ -43,9 +58,9 @@ export function DataNotice({ m }: { m: MarketState }) {
 
 /** Colour for a daily change in the heatmap. */
 export function heatColor(x: number | null) {
-  if (x == null) return "#1d2430";
+  if (x == null) return "#2C2C2E";
   const k = Math.max(-1, Math.min(1, x / 0.03));
-  return k >= 0 ? `rgba(54,211,153,${0.18 + 0.62 * k})` : `rgba(251,113,133,${0.18 + 0.62 * -k})`;
+  return k >= 0 ? `rgba(48,209,88,${0.18 + 0.62 * k})` : `rgba(255,69,58,${0.18 + 0.62 * -k})`;
 }
 
 export function Heatmap({ rows }: { rows: MarketRow[] }) {

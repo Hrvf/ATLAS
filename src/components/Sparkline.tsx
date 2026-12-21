@@ -9,7 +9,7 @@ export function Sparkline({ data, width = 120, height = 34, color }: { data: num
   return (
     <svg width="100%" height={height} viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" aria-hidden="true" style={{ display: "block" }}>
       <path d={`${d}L${width},${height}L0,${height}Z`} fill={c} opacity={0.08} />
-      <path d={d} fill="none" stroke={c} strokeWidth={1.4} vectorEffect="non-scaling-stroke" />
+      <path d={d} fill="none" stroke={c} strokeWidth={1.8} vectorEffect="non-scaling-stroke" />
     </svg>
   );
 }
@@ -74,4 +74,4 @@ export function LineChartSvg({
   );
 }
 
-export const PALETTE = ["#FF9E32", "#7CB7FF", "#36D399", "#C084FC", "#FB7185", "#FBBF24", "#2DD4BF", "#A3A3A3"];
+export const PALETTE = ["#FF9F0A", "#7CB7FF", "#30D158", "#C084FC", "#FF453A", "#FBBF24", "#2DD4BF", "#A3A3A3"];

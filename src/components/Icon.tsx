@@ -27,11 +27,13 @@ const P: Record<string, string> = {
   trash: "M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3",
   refresh: "M20 11A8 8 0 1 0 18 17M20 4v7h-7",
   lock: "M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4",
+  back: "M15 5l-7 7 7 7",
+  chev: "M9 6l6 6-6 6",
 };
 
-export function Icon({ name, size = 20, className }: { name: keyof typeof P | string; size?: number; className?: string }) {
+export function Icon({ name, size = 20, className, stroke = 1.6 }: { name: keyof typeof P | string; size?: number; className?: string; stroke?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
       <path d={P[name] ?? P.more} />
     </svg>
   );
@@ -40,11 +42,11 @@ export function Icon({ name, size = 20, className }: { name: keyof typeof P | st
 export function Logo({ size = 28 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 64 64" aria-label="ATLAS">
-      <rect width="64" height="64" rx="14" fill="#090C10" />
-      <rect x="1" y="1" width="62" height="62" rx="13" fill="none" stroke="#232B37" strokeWidth="2" />
-      <path d="M14 48 L32 14 L50 48" fill="none" stroke="#FF9E32" strokeWidth="5" strokeLinejoin="round" strokeLinecap="round" />
-      <path d="M21 38 H43" stroke="#FF9E32" strokeWidth="4" strokeLinecap="round" />
-      <circle cx="32" cy="14" r="3.2" fill="#E5E7EB" />
+      <rect width="64" height="64" rx="14" fill="#000000" />
+      <rect x="1" y="1" width="62" height="62" rx="13" fill="none" stroke="#38383A" strokeWidth="2" />
+      <path d="M14 48 L32 14 L50 48" fill="none" stroke="#FF9F0A" strokeWidth="5" strokeLinejoin="round" strokeLinecap="round" />
+      <path d="M21 38 H43" stroke="#FF9F0A" strokeWidth="4" strokeLinecap="round" />
+      <circle cx="32" cy="14" r="3.2" fill="#F5F5F7" />
     </svg>
   );
 }

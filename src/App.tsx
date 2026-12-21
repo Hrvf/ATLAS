@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
 import { CommandPalette } from "./components/CommandPalette";
-import { Icon, Logo } from "./components/Icon";
+import { Icon } from "./components/Icon";
 import { Loading } from "./components/ui";
 import { registerToast } from "./core/hooks";
 import { href, navigate, useRoute } from "./core/router";
@@ -23,48 +23,94 @@ const Alerts = lazy(() => import("./pages/Alerts"));
 const Settings = lazy(() => import("./pages/Settings"));
 const Sources = lazy(() => import("./pages/Sources"));
 
-const NAV: { group: string; items: { to: string; label: string; icon: string; code: string }[] }[] = [
+interface NavItem {
+  to: string;
+  label: string;
+  icon: string;
+  color: string; // iOS system colour for the rounded icon square
+}
+
+const NAV: { group: string; items: NavItem[] }[] = [
   {
     group: "Marchés",
     items: [
-      { to: "", label: "Cockpit", icon: "cockpit", code: "HOME" },
-      { to: "markets", label: "Marchés", icon: "markets", code: "MKT" },
-      { to: "screener", label: "Screener", icon: "screener", code: "EQS" },
-      { to: "news", label: "Actualités & agenda", icon: "news", code: "NEWS" },
-      { to: "macro", label: "Macroéconomie", icon: "macro", code: "MACRO" },
+      { to: "", label: "Cockpit", icon: "cockpit", color: "#FF9F0A" },
+      { to: "markets", label: "Marchés", icon: "markets", color: "#30D158" },
+      { to: "screener", label: "Screener", icon: "screener", color: "#0A84FF" },
+      { to: "news", label: "Actualités & agenda", icon: "news", color: "#FF453A" },
+      { to: "macro", label: "Macroéconomie", icon: "macro", color: "#64D2FF" },
     ],
   },
   {
     group: "Analyse",
     items: [
-      { to: "valuation", label: "Valorisation", icon: "valuation", code: "DCF" },
-      { to: "backtest", label: "Backtesting", icon: "backtest", code: "BT" },
-      { to: "ai", label: "ATLAS Intelligence", icon: "ai", code: "AI" },
+      { to: "valuation", label: "Valorisation", icon: "valuation", color: "#30D158" },
+      { to: "backtest", label: "Backtesting", icon: "backtest", color: "#5E5CE6" },
+      { to: "ai", label: "ATLAS Intelligence", icon: "ai", color: "#BF5AF2" },
     ],
   },
   {
     group: "Personnel",
     items: [
-      { to: "portfolio", label: "Portefeuille", icon: "portfolio", code: "PORT" },
-      { to: "paper", label: "Paper trading", icon: "paper", code: "PAPER" },
-      { to: "alerts", label: "Watchlists & alertes", icon: "alerts", code: "ALRT" },
+      { to: "portfolio", label: "Portefeuille", icon: "portfolio", color: "#0A84FF" },
+      { to: "paper", label: "Paper trading", icon: "paper", color: "#FF9F0A" },
+      { to: "alerts", label: "Watchlists & alertes", icon: "alerts", color: "#FF375F" },
     ],
   },
   {
     group: "Apprendre",
     items: [
-      { to: "academy", label: "Academy", icon: "academy", code: "ACAD" },
-      { to: "calc", label: "Calculatrices", icon: "calc", code: "CALC" },
+      { to: "academy", label: "Academy", icon: "academy", color: "#FFD60A" },
+      { to: "calc", label: "Calculatrices", icon: "calc", color: "#8E8E93" },
     ],
   },
   {
     group: "Système",
     items: [
-      { to: "sources", label: "Sources & données", icon: "sources", code: "SRC" },
-      { to: "settings", label: "Réglages", icon: "settings", code: "SET" },
+      { to: "sources", label: "Sources & données", icon: "sources", color: "#40C8E0" },
+      { to: "settings", label: "Réglages", icon: "settings", color: "#8E8E93" },
     ],
   },
 ];
+
+const TAB_ROOTS = ["", "markets", "portfolio", "more"];
+const TITLES: Record<string, string> = Object.fromEntries(NAV.flatMap((g) => g.items.map((i) => [i.to, i.label])));
+TITLES.more = "Plus";
+TITLES.asset = "Actif";
+
+/** iOS Settings-style grouped list of every section not in the tab bar. */
+function More() {
+  return (
+    <div className="page">
+      <div className="page-head">
+        <h1>Plus</h1>
+      </div>
+      {NAV.map((g) => {
+        const items = g.items.filter((i) => !["", "markets", "portfolio"].includes(i.to));
+        if (!items.length) return null;
+        return (
+          <section key={g.group} className="ios-section">
+            <div className="ios-section-title">{g.group}</div>
+            <div className="ios-list">
+              {items.map((i) => (
+                <a key={i.to} className="ios-row" href={href(i.to)}>
+                  <span className="ico" style={{ background: i.color }}>
+                    <Icon name={i.icon} size={18} stroke={2} />
+                  </span>
+                  <span className="lbl-main">{i.label}</span>
+                  <Icon name="chev" size={16} stroke={2.4} className="chev" />
+                </a>
+              ))}
+            </div>
+          </section>
+        );
+      })}
+      <p className="ios-foot">
+        ATLAS Terminal — données gratuites, souvent différées. Outil d'étude personnel : aucune recommandation d'investissement, aucun ordre réel.
+      </p>
+    </div>
+  );
+}
 
 function Page({ children }: { children: ReactNode }) {
   return <Suspense fallback={<Loading />}>{children}</Suspense>;
@@ -74,7 +120,7 @@ export function App() {
   const route = useRoute();
   const settings = useSettings();
   const [palette, setPalette] = useState(false);
-  const [more, setMore] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   const [toastMsg, setToast] = useState<string | null>(null);
   registerToast(setToast);
 
@@ -93,7 +139,12 @@ export function App() {
     return () => window.removeEventListener("keydown", h);
   }, []);
 
-  useEffect(() => setMore(false), [route]);
+  useEffect(() => {
+    const h = () => setScrolled(window.scrollY > 28);
+    h();
+    window.addEventListener("scroll", h, { passive: true });
+    return () => window.removeEventListener("scroll", h);
+  }, [route]);
 
   const p = route.path;
   let content: ReactNode;
@@ -146,6 +197,9 @@ export function App() {
     case "sources":
       content = <Sources />;
       break;
+    case "more":
+      content = <More />;
+      break;
     default:
       content = (
         <div className="empty">
@@ -156,85 +210,67 @@ export function App() {
 
   const active = (to: string) => (to === "" ? p === "" : p === to.split("?")[0]);
 
+  const isRoot = TAB_ROOTS.includes(p);
+  const title = p === "asset" ? (route.params[0] ?? "Actif") : (TITLES[p] ?? "ATLAS");
+  const back = () => (history.length > 1 ? history.back() : navigate("more"));
+  const tabs: { to: string; label: string; icon: string }[] = [
+    { to: "", label: "Cockpit", icon: "cockpit" },
+    { to: "markets", label: "Marchés", icon: "markets" },
+  ];
+  const moreActive = p === "more" || !["", "markets", "portfolio", "asset"].includes(p);
+
   return (
     <div className="app">
-      <nav className="sidebar" aria-label="Navigation principale">
-        <a className="brand" href={href("")}>
-          <Logo size={30} />
-          <div>
-            <div className="brand-name">ATLAS</div>
-            <div className="brand-sub">Terminal</div>
+      <header className={`navbar ${scrolled ? "scrolled" : ""}`}>
+        <div className="navbar-inner">
+          {isRoot ? (
+            <span className="nav-spacer" />
+          ) : (
+            <button className="nav-btn" onClick={back} aria-label="Retour">
+              <Icon name="back" size={22} stroke={2.4} />
+              Retour
+            </button>
+          )}
+          <div className="nav-title" aria-hidden="true">
+            {title}
           </div>
-        </a>
-        <button className="btn" style={{ justifyContent: "flex-start", margin: "0 0 6px" }} onClick={() => setPalette(true)}>
-          <Icon name="search" size={16} /> Rechercher <span className="kbd" style={{ marginLeft: "auto" }}>⌘K</span>
-        </button>
-        {NAV.map((g) => (
-          <div key={g.group}>
-            <div className="nav-group">{g.group}</div>
-            {g.items.map((it) => (
-              <a key={it.to} href={href(it.to)} className={`nav-item ${active(it.to) ? "active" : ""}`} aria-current={active(it.to) ? "page" : undefined}>
-                <Icon name={it.icon} size={18} />
-                {it.label}
-                <span className="code">{it.code}</span>
-              </a>
-            ))}
-          </div>
-        ))}
-        <div style={{ marginTop: "auto", padding: "16px 10px 0" }} className="tiny faint">
-          Données gratuites, souvent différées. Aucune recommandation d'investissement.
+          <button className="nav-btn round" onClick={() => setPalette(true)} aria-label="Rechercher (⌘K)">
+            <Icon name="search" size={18} stroke={2.2} />
+          </button>
         </div>
-      </nav>
+      </header>
 
       <main className="main">
         {settings.demo && (
-          <div className="banner demo" style={{ marginBottom: 12 }} role="status">
-            MODE DEMO — toutes les valeurs affichées sont SIMULÉES. Désactivez-le dans <a href={href("settings")}>Réglages</a>.
+          <div className="banner demo" style={{ marginBottom: 14 }} role="status">
+            MODE DÉMO — toutes les valeurs affichées sont SIMULÉES. Désactivez-le dans <a href={href("settings")}>Réglages</a>.
           </div>
         )}
         <Page>{content}</Page>
       </main>
 
       <nav className="tabbar" aria-label="Navigation">
-        {[
-          { to: "", label: "Cockpit", icon: "cockpit" },
-          { to: "markets", label: "Marchés", icon: "markets" },
-        ].map((t) => (
-          <a key={t.to} href={href(t.to)} className={`tab ${active(t.to) ? "active" : ""}`}>
-            <Icon name={t.icon} size={22} />
-            {t.label}
+        <div className="tabbar-inner">
+          {tabs.map((t) => (
+            <a key={t.to} href={href(t.to)} className={`tab ${active(t.to) ? "active" : ""}`} aria-current={active(t.to) ? "page" : undefined}>
+              <Icon name={t.icon} size={25} stroke={1.8} />
+              {t.label}
+            </a>
+          ))}
+          <button className="tab" onClick={() => setPalette(true)} aria-label="Recherche universelle">
+            <Icon name="search" size={25} stroke={1.8} />
+            Recherche
+          </button>
+          <a href={href("portfolio")} className={`tab ${active("portfolio") ? "active" : ""}`}>
+            <Icon name="portfolio" size={25} stroke={1.8} />
+            Portefeuille
           </a>
-        ))}
-        <button className="tab" onClick={() => setPalette(true)} aria-label="Recherche universelle">
-          <Icon name="search" size={22} />
-          Recherche
-        </button>
-        <a href={href("portfolio")} className={`tab ${active("portfolio") ? "active" : ""}`}>
-          <Icon name="portfolio" size={22} />
-          Portefeuille
-        </a>
-        <button className={`tab ${more ? "active" : ""}`} onClick={() => setMore((m) => !m)} aria-expanded={more}>
-          <Icon name="more" size={22} />
-          Plus
-        </button>
-      </nav>
-
-      {more && (
-        <div className="overlay" style={{ alignItems: "flex-end", paddingBottom: "calc(var(--tabbar-h) + var(--sab) + 8px)" }} onClick={() => setMore(false)}>
-          <div className="palette" onClick={(e) => e.stopPropagation()} style={{ padding: 10 }}>
-            <div className="grid" style={{ gridTemplateColumns: "repeat(3, 1fr)", gap: 6 }}>
-              {NAV.flatMap((g) => g.items)
-                .filter((i) => !["", "markets", "portfolio"].includes(i.to))
-                .map((i) => (
-                  <button key={i.to} className="tile" style={{ minHeight: 76, alignItems: "center", justifyContent: "center", textAlign: "center" }} onClick={() => navigate(i.to)}>
-                    <Icon name={i.icon} size={22} />
-                    <span className="small">{i.label}</span>
-                  </button>
-                ))}
-            </div>
-          </div>
+          <a href={href("more")} className={`tab ${moreActive ? "active" : ""}`}>
+            <Icon name="more" size={25} stroke={2.6} />
+            Plus
+          </a>
         </div>
-      )}
+      </nav>
 
       <CommandPalette open={palette} onClose={() => setPalette(false)} />
       {toastMsg && (

@@ -35,8 +35,8 @@ export interface Drawing {
   text?: string;
 }
 
-const C = { up: "#36D399", down: "#FB7185", accent: "#FF9E32", text: "#9AA4B2", grid: "#161c25", border: "#232B37" };
-const OVERLAY_COLORS: Record<string, string> = { sma20: "#7CB7FF", sma50: "#FF9E32", sma200: "#C084FC", ema20: "#2DD4BF", ema50: "#FBBF24", vwap: "#E5E7EB" };
+const C = { up: "#30D158", down: "#FF453A", accent: "#FF9F0A", text: "#8E8E93", grid: "#2C2C2E", border: "#38383A" };
+const OVERLAY_COLORS: Record<string, string> = { sma20: "#7CB7FF", sma50: "#FF9F0A", sma200: "#C084FC", ema20: "#2DD4BF", ema50: "#FBBF24", vwap: "#F5F5F7" };
 
 export function resample(bars: Bar[], tf: "D" | "W" | "M"): Bar[] {
   if (tf === "D") return bars;
@@ -127,7 +127,7 @@ export function PriceChart({
     if (!el || bars.length < 2) return;
     const chart = createChart(el, {
       autoSize: true,
-      layout: { background: { type: ColorType.Solid, color: "#090C10" }, textColor: C.text, fontFamily: "SF Mono, ui-monospace, Menlo, monospace", fontSize: 11, attributionLogo: true, panes: { separatorColor: C.border } },
+      layout: { background: { type: ColorType.Solid, color: "#1C1C1E" }, textColor: C.text, fontFamily: "-apple-system, BlinkMacSystemFont, system-ui, sans-serif", fontSize: 11, attributionLogo: true, panes: { separatorColor: C.border } },
       grid: { vertLines: { color: C.grid }, horzLines: { color: C.grid } },
       rightPriceScale: { borderColor: C.border, mode: compare.length ? PriceScaleMode.Percentage : log ? PriceScaleMode.Logarithmic : PriceScaleMode.Normal },
       timeScale: { borderColor: C.border, rightOffset: 4 },
@@ -142,7 +142,7 @@ export function PriceChart({
       main = chart.addSeries(CandlestickSeries, { upColor: C.up, downColor: C.down, borderUpColor: C.up, borderDownColor: C.down, wickUpColor: C.up, wickDownColor: C.down });
       main.setData(bars.map((b) => ({ time: b.time as Time, open: b.open, high: b.high, low: b.low, close: b.close })));
     } else if (effType === "area") {
-      main = chart.addSeries(AreaSeries, { lineColor: C.accent, topColor: "rgba(255,158,50,0.25)", bottomColor: "rgba(255,158,50,0.0)", lineWidth: 2 });
+      main = chart.addSeries(AreaSeries, { lineColor: C.accent, topColor: "rgba(255,159,10,0.25)", bottomColor: "rgba(255,159,10,0.0)", lineWidth: 2 });
       main.setData(bars.map((b) => ({ time: b.time as Time, value: b.close })));
     } else {
       main = chart.addSeries(LineSeries, { color: C.accent, lineWidth: 2 });
@@ -154,7 +154,7 @@ export function PriceChart({
     if (hasVolume) {
       const vol = chart.addSeries(HistogramSeries, { priceScaleId: "vol", priceFormat: { type: "volume" }, lastValueVisible: false, priceLineVisible: false });
       chart.priceScale("vol").applyOptions({ scaleMargins: { top: 0.82, bottom: 0 } });
-      vol.setData(bars.map((b, i) => ({ time: b.time as Time, value: b.volume ?? 0, color: i && b.close < bars[i - 1].close ? "rgba(251,113,133,0.35)" : "rgba(54,211,153,0.35)" })));
+      vol.setData(bars.map((b, i) => ({ time: b.time as Time, value: b.volume ?? 0, color: i && b.close < bars[i - 1].close ? "rgba(255,69,58,0.35)" : "rgba(48,209,88,0.35)" })));
     }
 
     const line = (vals: Num[], color: string, pane = 0, opts: Record<string, unknown> = {}) => {
@@ -180,7 +180,7 @@ export function PriceChart({
         if (o === "ichimoku") {
           const ic = ichimoku(bars);
           line(ic.tenkan, "#7CB7FF");
-          line(ic.kijun, "#FB7185");
+          line(ic.kijun, "#FF453A");
           // Senkou spans are projected `displacement` periods forward
           const shift = (vals: Num[], color: string) => {
             const s = chart.addSeries(LineSeries, { color, lineWidth: 1, priceLineVisible: false, lastValueVisible: false });
@@ -196,8 +196,8 @@ export function PriceChart({
                 .filter((x, i, arr) => i === 0 || (x.time as string) > (arr[i - 1].time as string)),
             );
           };
-          shift(ic.senkouA, "rgba(54,211,153,0.6)");
-          shift(ic.senkouB, "rgba(251,113,133,0.6)");
+          shift(ic.senkouA, "rgba(48,209,88,0.6)");
+          shift(ic.senkouB, "rgba(255,69,58,0.6)");
           line(ic.chikou, "rgba(229,231,235,0.4)");
         }
         if (o === "fib") {
@@ -205,7 +205,7 @@ export function PriceChart({
           const hi = Math.max(...window.map((b) => b.high));
           const lo = Math.min(...window.map((b) => b.low));
           const up = window.findIndex((b) => b.low === lo) < window.findIndex((b) => b.high === hi);
-          for (const lv of fibonacciLevels(hi, lo, up)) main.createPriceLine({ price: lv.price, color: "rgba(255,158,50,0.45)", lineWidth: 1, lineStyle: LineStyle.Dotted, axisLabelVisible: true, title: `Fib ${(lv.ratio * 100).toFixed(1)}%` });
+          for (const lv of fibonacciLevels(hi, lo, up)) main.createPriceLine({ price: lv.price, color: "rgba(255,159,10,0.45)", lineWidth: 1, lineStyle: LineStyle.Dotted, axisLabelVisible: true, title: `Fib ${(lv.ratio * 100).toFixed(1)}%` });
         }
       }
     }
@@ -220,18 +220,18 @@ export function PriceChart({
     for (const o of oscs) {
       if (o === "rsi") {
         const s = line(rsi(closes), "#C084FC", pane, { lastValueVisible: true });
-        s.createPriceLine({ price: 70, color: "rgba(251,113,133,0.5)", lineStyle: LineStyle.Dashed, lineWidth: 1, axisLabelVisible: false, title: "" });
-        s.createPriceLine({ price: 30, color: "rgba(54,211,153,0.5)", lineStyle: LineStyle.Dashed, lineWidth: 1, axisLabelVisible: false, title: "" });
+        s.createPriceLine({ price: 70, color: "rgba(255,69,58,0.5)", lineStyle: LineStyle.Dashed, lineWidth: 1, axisLabelVisible: false, title: "" });
+        s.createPriceLine({ price: 30, color: "rgba(48,209,88,0.5)", lineStyle: LineStyle.Dashed, lineWidth: 1, axisLabelVisible: false, title: "" });
       } else if (o === "macd") {
         const m = macd(closes);
         const h = chart.addSeries(HistogramSeries, { priceLineVisible: false, lastValueVisible: false }, pane);
-        h.setData(m.histogram.map((v, i) => (v == null ? { time: bars[i].time as Time } : { time: bars[i].time as Time, value: v, color: v >= 0 ? "rgba(54,211,153,0.55)" : "rgba(251,113,133,0.55)" })));
+        h.setData(m.histogram.map((v, i) => (v == null ? { time: bars[i].time as Time } : { time: bars[i].time as Time, value: v, color: v >= 0 ? "rgba(48,209,88,0.55)" : "rgba(255,69,58,0.55)" })));
         line(m.macd, "#7CB7FF", pane);
         line(m.signal, C.accent, pane);
       } else if (o === "atr") line(atr(bars), "#FBBF24", pane, { lastValueVisible: true });
       else if (o === "adx") {
         const a = adx(bars);
-        line(a.adx, "#E5E7EB", pane, { lastValueVisible: true });
+        line(a.adx, "#F5F5F7", pane, { lastValueVisible: true });
         line(a.plusDI, C.up, pane);
         line(a.minusDI, C.down, pane);
       } else if (o === "stoch") {
@@ -253,7 +253,7 @@ export function PriceChart({
     for (const d of drawings) {
       if (d.kind === "hline") main.createPriceLine({ price: d.a.p, color: C.accent, lineWidth: 1, lineStyle: LineStyle.Solid, axisLabelVisible: true, title: d.text ?? "" });
       if (d.kind === "trend" && d.b) {
-        const s = chart.addSeries(LineSeries, { color: "#E5E7EB", lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
+        const s = chart.addSeries(LineSeries, { color: "#F5F5F7", lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
         const pts = [d.a, d.b].sort((x, y) => x.t.localeCompare(y.t));
         if (pts[0].t !== pts[1].t) s.setData(pts.map((p) => ({ time: p.t as Time, value: p.p })));
       }
