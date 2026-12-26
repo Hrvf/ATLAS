@@ -1,0 +1,60 @@
+{
+ "schema": 1,
+ "generatedAt": "2026-12-26T13:51:09Z",
+ "datasets": {
+  "market": {
+   "path": "r/summary.bin",
+   "restricted": true,
+   "provider": "Yahoo Finance via yfinance (non officiel)",
+   "license": "Yahoo Terms of Service — usage personnel, redistribution interdite (publié chiffré)",
+   "retrievedAt": "2026-12-26T02:20:27Z",
+   "status": "ok",
+   "message": "ROG.SW: no bars",
+   "count": 151
+  },
+  "sec": {
+   "path": "p/fundamentals/",
+   "restricted": false,
+   "provider": "SEC EDGAR — XBRL companyfacts",
+   "license": "Domaine public (U.S. Government work)",
+   "retrievedAt": "2026-12-26T02:20:50Z",
+   "status": "ok",
+   "message": "XOM: no annual data",
+   "count": 71
+  },
+  "macro": {
+   "path": "p/macro.json",
+   "restricted": false,
+   "provider": "FRED / BCE / Banque mondiale",
+   "license": "Domaine public, CC BY 4.0, BCE (attribution)",
+   "retrievedAt": "2026-12-26T13:51:09Z",
+   "status": "ok",
+   "message": "WB:GC.DOD.TOTL.GD.ZS:FRA: empty; WB:GC.DOD.TOTL.GD.ZS:CHN: empty; WB:GC.DOD.TOTL.GD.ZS:JPN: empty; WB:GC.DOD.TOTL.GD.ZS:EMU: empty; WB:BN.CAB.XOKA.GD.ZS:EMU: empty",
+   "count": 120
+  },
+  "news": {
+   "path": "p/news.json",
+   "restricted": false,
+   "provider": "RSS presse française et institutions + GDELT (sources francophones)",
+   "license": "Titres + liens uniquement (courte citation, lien vers l'original)",
+   "retrievedAt": "2026-12-26T13:48:02Z",
+   "status": "ok",
+   "message": "Les Echos: GET failed https://services.lesechos.fr/rss/les-echos-finance-marches.xml: 403 Client Error: Forbidden for url: https://services.lesechos.fr/rss/les-echos-finance-marches.xml; FMI: GET failed https://www.imf.org/en/News/RSS?language=eng: 404 Client Error: Not Found for url: https://www.im",
+   "count": 120
+  },
+  "calendar": {
+   "path": "p/calendar.json",
+   "restricted": false,
+   "provider": "FRED API (calendrier des publications US)",
+   "license": "Métadonnées de publication",
+   "retrievedAt": "2026-12-26T13:48:02Z",
+   "status": "ok",
+   "count": 5
+  }
+ },
+ "keyinfo": {
+  "salt": "kzE1diilfTllgaJw6mz39Q==",
+  "iterations": 210000,
+  "check": "3EUAMZk+zWcBLdSTZrc7UW3K4wr+0VyEmQLcm9+qfu/8NNMk"
+ }
+}
